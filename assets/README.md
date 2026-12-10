@@ -1,6 +1,17 @@
 # FormaGP artwork
 
 - [Wordmark](formagp-lockup.svg) uses the approved cobalt-to-pale geometric mark.
-- [Symbolic regression workflow](formagp-workflow.svg) illustrates the path from data to an equation.
+- [Data to equations](formagp-workflow.svg) reuses the ChatGPT web schematic for observations, symbolic search, and candidate equations.
 
-Both illustrations use transparent canvases and adapt their colors to the browser color scheme. The workflow is schematic.
+The SVG artwork uses transparent canvases and adapts to light and dark color schemes.
+
+## Feature illustrations
+
+- [AFE](extension-afe.png) shows feature construction and expansion during export.
+- [RNN-GPSR](extension-rnn-gpsr.png) shows the experimental profile-diverse seed admission path.
+- [Formula type](extension-formula-type.png) compares the three dimensional contracts.
+- [Affinity](extension-affinity.png) shows weighted feature and operator replacement.
+- [Semantic backpropagation](extension-semantic-backprop.png) illustrates the inverse target used in semantic crossover.
+- [Profiles](extension-profiles.svg) reuses the Grok-derived line drawing for local settings and migration.
+
+The five raster figures are reused from the reviewed manuscript illustrations.

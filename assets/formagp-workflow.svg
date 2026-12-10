@@ -24,16 +24,16 @@
     :root {
       --ink: #26334A;
       --cobalt: #3967AD;
-      --violet: #77728F;
-      --light: #A9B2C5;
+      --secondary-blue: #688DBC;
+      --light: #AEC5E4;
     }
 
     @media (prefers-color-scheme: dark) {
       :root {
         --ink: #EEF1F7;
         --cobalt: #A8C3F0;
-        --violet: #B9B4CE;
-        --light: #929CB5;
+        --secondary-blue: #8DB4E8;
+        --light: #91ADD4;
       }
     }
 
@@ -47,7 +47,7 @@
 
     .secondary {
       fill: none;
-      stroke: var(--violet);
+      stroke: var(--secondary-blue);
       stroke-width: 1.7;
       stroke-linecap: round;
       stroke-linejoin: round;
@@ -60,7 +60,7 @@
     }
 
     .arrowhead {
-      stroke: var(--violet);
+      stroke: var(--secondary-blue);
     }
 
     .ink {
