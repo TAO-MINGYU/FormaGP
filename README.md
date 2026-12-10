@@ -174,6 +174,12 @@ RNN-GPSR is an optional initial-population proposal mechanism. It does not repla
 python -m pip install "formagp[rnn] @ https://github.com/TAO-MINGYU/FormaGP/releases/download/0.1.0/formagp-0.1.0-py3-none-any.whl"
 ```
 
+<div align="center">
+  <img src="assets/profile-feature-and-seed-flow.svg" alt="Features and seeds by population profile" width="860">
+</div>
+
+Raw populations use their original feature scope. An AFE-enabled population can receive a seed that uses an engineered feature when that feature is in scope.
+
 The experimental, opt-in `profile_diverse` seed strategy divides the total budget among active
 Profiles, retains evaluated expressions with their constants, and balances seed
 quality with structural variety. Profile overrides can disable seeding or change
