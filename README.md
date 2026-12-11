@@ -1,6 +1,7 @@
 <div align="center">
   <img src="https://raw.githubusercontent.com/TAO-MINGYU/FormaGP/0.1.0/assets/formagp-lockup.svg" alt="FormaGP" width="385">
   <p><strong>Discover interpretable equations from data with Python and Julia.</strong></p>
+  <p>FormaGP’s Python frontend is derived from <a href="https://github.com/astroautomata/PySR">PySR</a>, and its Julia engine is derived from <a href="https://github.com/astroautomata/SymbolicRegression.jl">SymbolicRegression.jl</a>. We thank both projects’ contributors.</p>
   <p>
     <a href="#installation">Install</a> ·
     <a href="#quickstart">Quickstart</a> ·
