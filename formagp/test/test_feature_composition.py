@@ -50,8 +50,7 @@ def test_all_raw_columns_can_combine_with_a_generated_subtree(operator, feature)
 @pytest.mark.parametrize("reverse", [0, 1])
 def test_raw_operands_have_both_noncommutative_positions(operator, reverse):
     node = FeatureNode("sin", (FeatureNode.variable(0),))
-    rng = Draws([3, 0, 0, 2, reverse])  # One library entry, then raw column 1.
-    # normalized_sub expands to a difference, a sum and a division.
+    rng = Draws([3, 0, 0, 2, reverse])
     depth = 3 if operator == "normalized_sub" else 2
     result = _engine(operator, depth=depth)._mutate_nodes((node,), [node], rng)
     X = np.random.default_rng(19221).uniform(.3, 1.2, (24, 3))
@@ -109,7 +108,6 @@ def test_nonfinite_internal_metric_fails_closed_with_strict_json(mode):
         engine.report_["baseline_validation_nmse"] = float("nan") if mode == "nan_baseline" else float("inf")
     before = pickle.dumps(np.random.get_state())
     with np.errstate(over="ignore", invalid="ignore", divide="ignore"):
-        # Sentinels ensure an invalid gate cannot proceed to the full-data refit.
         report = build_seed(SimpleNamespace(transform=lambda data: data), engine,
             None, None, ["a", "b"], [1, 1], max_terms=3, maxsize=18)
     assert report["status"] == "skipped"

@@ -77,7 +77,6 @@ def refit_log_initialization(ensemble, engine, X, y, names, initialization, cost
                 receipt["reason"] = "feature_cost_or_depth_changed"
                 return ensemble, result
             updated[index] = replace(proposals[index], node=node, expression=node.expression(ensemble.variable_names_in_))
-        # Build only local objects until every numeric and structural guard passes.
         candidate = copy.copy(ensemble)
         candidate.accepted_proposals_ = updated
         candidate.proposals_ = list(updated)

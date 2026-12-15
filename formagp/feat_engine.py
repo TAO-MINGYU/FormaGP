@@ -101,8 +101,6 @@ def _raw_generated_duplicate(matrix, raw_count, threshold):
     rows = matrix.shape[0]
     if raw_count <= 16 or rows < 4:
         return legacy()
-    # Preserve the original operation at ill-conditioned inputs and at the
-    # decision boundary. Ordinary small-input searches also use it unchanged.
     with np.errstate(all="ignore"):
         centered = matrix - np.mean(matrix, axis=0)
         norms = np.linalg.norm(centered, axis=0)
@@ -331,8 +329,6 @@ class FEATLikeFeatureEngineer:
             raise ValueError("y must not be constant")
         return target
 
-    # Numeric arrays only; dictionary entries and retained node references add
-    # a small amount of Python bookkeeping beyond this payload limit.
     _NODE_SUPPORT_CACHE_MAX_BYTES = 8 * 1024**2
 
     def _node_support(
@@ -361,8 +357,6 @@ class FEATLikeFeatureEngineer:
                 self._node_support_cache_bytes_ + size
                 <= self._NODE_SUPPORT_CACHE_MAX_BYTES
             ):
-                # Retaining both objects prevents their IDs from being reused.
-                # Rounded signatures and float equality can lose exact values.
                 cache[key] = (node, X, result)
                 self._node_support_cache_bytes_ += size
         return result
@@ -440,11 +434,6 @@ class FEATLikeFeatureEngineer:
         if not columns:
             return None
         matrix = np.column_stack(columns)
-        # Only generated columns are candidates for duplicate rejection. Raw
-        # input columns may legitimately be correlated (or even identical);
-        # rejecting a bundle because of raw/raw correlation makes FEAT-like
-        # search unusable on redundant user data. Keep the historical guard for
-        # generated/generated and generated/raw near-duplicates.
         if generated_columns:
             generated_matrix = np.column_stack(generated_columns)
             correlations: list[NDArray[np.float64]] = []
@@ -897,8 +886,6 @@ class FEATLikeFeatureEngineer:
 
         def mixed_candidates():
             if layout == "round_robin":
-                # Visit each eligible unary input before returning to its next
-                # raw partner. Offsets exclude self-products in both layouts.
                 for distance in range(1, self.n_features_in_):
                     for operator in unary_operators:
                         for node in unary:
@@ -965,15 +952,11 @@ class FEATLikeFeatureEngineer:
                 variables[index] = FeatureNode.variable(index)
             return variables[index]
 
-        # Bare variables are filtered by the legacy builder and need not be
-        # materialized. Their count is still included in the padding decision.
         for index in range(self.n_features_in_):
             for operator in cfg.unary_operators:
                 yield FeatureNode(operator, (variable(index),))
 
         if cfg.max_depth >= 2:
-            # normalized_sub is already depth two before any unary wrapping;
-            # it precedes all other compound nodes in the old partition.
             normalized_count = cfg.binary_operators.count("normalized_sub")
             if normalized_count:
                 for left in range(self.n_features_in_):
@@ -1003,9 +986,6 @@ class FEATLikeFeatureEngineer:
             )
             if unary_order and binary_counts:
                 indices = sorted(range(self.n_features_in_), key=lambda i: f"x{i}")
-                # Sorting variable signatures supplies the exact pair-signature
-                # order, including x10 before x2. Commutative nodes retain the
-                # original numeric child order in their actual tree.
                 for operator in sorted(
                     binary_counts, key=lambda op: binary_priority[op]
                 ):
@@ -1025,8 +1005,6 @@ class FEATLikeFeatureEngineer:
                                 for unary in unary_order:
                                     yield FeatureNode(unary, (pair,))
 
-            # The original nested unary loops compare signatures without sorting
-            # the loops themselves. Only this linear unary pool is retained.
             unary_nodes = (
                 [
                     FeatureNode(op, (variable(index),))
@@ -1086,8 +1064,6 @@ class FEATLikeFeatureEngineer:
     def _make_legacy_seed_nodes(
         self, values: NDArray[np.float64], rng: np.random.RandomState
     ) -> list[FeatureNode]:
-        # The eager builder draws all padding before filtering even if an early
-        # deterministic prefix fills the cap. Preserve those RNG transitions.
         padding_count = min(
             max(2 * self.config.max_seed_nodes - self._deterministic_seed_count(), 0),
             500,
@@ -1163,10 +1139,6 @@ class FEATLikeFeatureEngineer:
             binary_operator = self.config.binary_operators[
                 int(rng.randint(len(self.config.binary_operators)))
             ]
-            # Raw inputs are mandatory downstream columns, so they must not
-            # consume generated singleton evaluations. They are still valid
-            # subtree operands, constructed on demand rather than materialized
-            # in the generated-feature library.
             choice = int(rng.randint(len(node_library) + self.n_features_in_))
             raw_operand = choice >= len(node_library)
             other = (
@@ -1502,9 +1474,6 @@ class FEATLikeFeatureEngineer:
             pre_evolution_budget,
             initial_population_budget,
         ):
-            # Use an existing initialization slot, before singleton anchors
-            # consume it. The ordinary evaluator still enforces support,
-            # complexity, dimensions and the construction-selected head.
             before = self._evaluations
             joint = self._evaluate_nodes(joint_nodes, generation=0)
             finite = bool(np.isfinite(joint.construction_nmse))
@@ -1541,7 +1510,6 @@ class FEATLikeFeatureEngineer:
             )
         ]
         if not ranked_nodes and initial_joint:
-            # A tiny budget can be entirely spent on the valid joint seed.
             ranked_nodes = list(initial_joint[0].nodes)
         if not ranked_nodes:
             self.proposals_ = []
@@ -1586,9 +1554,6 @@ class FEATLikeFeatureEngineer:
                 if self._evaluations >= initial_population_budget:
                     break
 
-        # Grow a small deterministic beam by adding residual-complementary
-        # candidates to the strongest bundles found so far. This gives bundles
-        # of size 3+ a direct path to the archive before stochastic mutation.
         if self.config.max_bundle_size >= 3 and initial_population:
             beam_width = max(3, min(8, self.config.population_size // 3))
             candidate_pool = ranked_nodes
@@ -2091,7 +2056,6 @@ class FeatureEngineeringEnsemble:
                     variance = engine.report_.get("weak_kernel_archive", {}).get("variance_partner", {})
                     signature = variance.get("archived_signature")
                     if signature is not None and signature not in selected_signature_set:
-                        # The archive callback writes this proposal last, after its replacement decision.
                         proposal = engine.proposals_[-1]
                         by_signature[signature] = (proposal, {"surrogate"})
                         selected_signature_set.add(signature)
@@ -2154,12 +2118,6 @@ class FeatureEngineeringEnsemble:
                     selected_signature_set.add(signature)
                     selected_signatures.append(signature)
 
-        # Names are part of the public replay contract and are passed to the
-        # Julia backend as variable identifiers.  Two different engines (or
-        # two syntactically different candidates) can nevertheless propose
-        # the same human-readable base name.  Keep the expression/signature
-        # selection intact, then disambiguate names deterministically instead
-        # of allowing duplicate dataframe columns or backend variables.
         selected_proposals = [
             by_signature[signature][0] for signature in selected_signatures
         ]
@@ -2193,11 +2151,6 @@ class FeatureEngineeringEnsemble:
                 selected_signature_to_name[proposal_signature] = candidate_name
             else:
                 selected_signature_to_name[proposal_signature] = base_name
-            # The ensemble's accepted list is the injection contract for all
-            # feature engines.  Mark proposals selected here so their
-            # provenance records agree with the surrogate engine, whose
-            # archive may contain accepted candidates that were not injected
-            # because of the global feature budget.
             proposal = replace(
                 proposal,
                 selected_for_injection=True,
@@ -2208,9 +2161,6 @@ class FeatureEngineeringEnsemble:
             unique_proposals.append(proposal)
         self.accepted_proposals_ = unique_proposals
         self.proposals_ = list(self.accepted_proposals_)
-        # Keep bundle-level column names aligned with the name-disambiguation
-        # outcome, especially when two engines generate proposals that start
-        # from the same heuristic base name.
         accepted_bundles: list[FeatureBundleProposal] = []
         for _, engine in engines:
             for bundle in getattr(engine, "accepted_bundles_", []):

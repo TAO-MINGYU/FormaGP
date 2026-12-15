@@ -6,8 +6,6 @@ from formagp.profile_selection import select_profile_row
 
 
 def test_near_zero_gap_is_inclusive_and_preserves_labels_and_stable_ties():
-    # Unit variance gives gap 1e-10. The simplest eligible row is exactly
-    # one gap above the minimum, which itself is exactly at the activation gate.
     equations = pd.DataFrame(
         {"loss": [1e-10, 2e-10, 2e-10, 2.1e-10, -9.0, 0.0],
          "complexity": [12, 5, 5, 1, 1, np.nan]},

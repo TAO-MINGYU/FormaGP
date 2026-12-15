@@ -124,8 +124,6 @@ def test_every_native_mutation_weight_reaches_backend(tmp_path, parameter):
     }
     name = mutation_names[parameter.removeprefix("weight_")]
     actual = mutation_table(model.julia_options_)
-    # Explicit scalar weights use the backend's mutation-weight defaults;
-    # Options() has a separate compatibility-default path. Preserve both.
     describe = jl.seval("pair -> (string(nameof(typeof(first(pair)))), last(pair))")
     expected = {
         str(name): float(weight)

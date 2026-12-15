@@ -59,9 +59,6 @@ def encode_checkpoint_state(model: Any, *, logger: logging.Logger) -> dict[str, 
         pickled_state["output_jax_format"] = False
         unpicklable_columns = ["jax_format", "torch_format"]
         if model._has_julia_backed_equations():
-            # Live Julia objects cannot be unpickled in a fresh process
-            # before their Julia definitions exist; these columns are
-            # rebuilt from `julia_state_` via `refresh()`.
             unpicklable_columns += ["julia_expression", "lambda_format"]
         if model.nout_ == 1:
             pickled_columns = ~pickled_state["equations_"].columns.isin(
@@ -109,17 +106,12 @@ def decode_checkpoint_state(state: dict[str, Any]) -> dict[str, Any]:
     state.setdefault("search_surrogate_parent_mode", "current_surrogate")
     state.setdefault("search_surrogate_parent_max_samples", 128)
     state.setdefault("search_surrogate_parent_max_bytes", 67108864)
-    # Denoising stored no fitted transform used for prediction. Discard its
-    # old switch; future fits always use the targets supplied by the caller.
     state.pop("denoise", None)
     state.pop("Xresampled", None)
     legacy_dimensions = [
         state.pop(name, None) for name in _LEGACY_DIMENSION_STATE_FIELDS
     ]
     if any(value is not None for value in legacy_dimensions):
-        # Stored expressions remain usable, but removed unit/soft-penalty
-        # settings have no equivalent search contract. Never silently
-        # resume them under a different formula_type dimensional policy.
         state["_legacy_dimension_configuration_"] = True
     old_default_mutations = state.pop("default_mutations", None)
     old_mutations = state.pop("mutations", None)
@@ -131,8 +123,6 @@ def decode_checkpoint_state(state: dict[str, Any]) -> dict[str, Any]:
         or bool(old_mutations)
         or bool(old_plugins)
     ):
-        # Keep the serialized model for prediction/export, but never resume
-        # a different search after silently discarding object configuration.
         state["_legacy_search_extensions_"] = True
     schema_version = state.pop("_checkpoint_schema_version", None)
     loss_api_version = state.pop("_custom_loss_api_version", None)
@@ -202,8 +192,6 @@ def decode_checkpoint_state(state: dict[str, Any]) -> dict[str, Any]:
     elif state.get("population_profiles") is not None and any(
         "share" not in profile for profile in state["population_profiles"]
     ):
-        # Per-population priors cannot always collapse into unique groups.
-        # The serialized Julia state still permits prediction and export.
         state["_legacy_profile_configuration_"] = True
         state["population_profiles"] = None
     state.setdefault("exponent_mode", None)

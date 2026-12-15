@@ -21,8 +21,6 @@ def _basis(x, names, unary, train, target):
     features = values / scale
     bank = np.column_stack((np.ones(len(x)), features))
     raw = [i + 1 for i, atom in enumerate(atoms) if atom.degree == 1]
-    # Screen the most useful additional background columns when many inputs
-    # would leave too few observations to identify a denominator.
     keep = min(32, len(train) // 6)
     linear = [0, *raw]
     if len(linear) > keep:
@@ -83,7 +81,6 @@ def _supports(bank, background, target, train, atoms):
         one_field = [i for i, a in enumerate(atoms, 1) if a.degree == degree
                      and len(a.features) == 1 and a.features <= leading_fields]
         supports.update(combinations(one_field, 2))
-    # A shifted square may have little separate support for its linear term.
     for j in best:
         same = [i for i, a in enumerate(atoms, 1)
                 if a.degree in (1, 2) and a.features == atoms[j-1].features]

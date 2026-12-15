@@ -20,7 +20,6 @@ def _rounded(value, tolerance=2e-8):
 
 
 def _calc(text, x, names):
-    # Only internally generated expressions enter this evaluator.
     return eval(text, {"__builtins__": {}}, {**_UNARY, **dict(zip(names, x.T))})
 
 
@@ -76,8 +75,6 @@ def _background(poly, y, rows, raw):
     z, _, _ = _center_columns(all_cols, rows)
     yz = y[rows] - y[rows].mean()
     chosen = list(raw)
-    # Allow a jointly fitted polynomial nuisance so its strong terms need not
-    # be approximated by the nonlinear component.
     for _ in range(3):
         base = z[rows][:, chosen]
         resid = yz - base @ np.linalg.lstsq(base, yz, rcond=1e-9)[0]
@@ -157,7 +154,6 @@ def _direction_fit(z, background, target, rows, op, initial, phase):
     if scale <= 0:
         return None
     r = (y-Q @ (Q.T @ y)) / scale
-    # exp(k*x+shift) has redundant amplitude and shift; fix the latter to zero.
     inputs = z[rows] if op == "exp" else np.column_stack((z[rows], np.ones(len(rows))))
     theta = initial if op == "exp" else np.r_[initial,phase]
     cached = [None,None,None]
@@ -272,7 +268,6 @@ def plan_profile_directional_guesses(X, y, feature_names, *, groups, unary_opera
     full_x, full_y = np.asarray(X,dtype=float), np.asarray(y,dtype=float)
     all_names = list(feature_names)
     rows = np.random.default_rng(0).choice(len(full_y), min(len(full_y),512), replace=False)
-    # Keep discovery feature ordering identical to the base planner.
     ind = np.linspace(0,len(all_names)-1,min(8,len(all_names)),dtype=int)
     names = [all_names[i] for i in ind]
     x, target = full_x[rows][:,ind],full_y[rows]
@@ -313,15 +308,11 @@ def plan_profile_directional_guesses(X, y, feature_names, *, groups, unary_opera
                 if latent is None or not raw or not np.isfinite(latent).all():
                     continue
                 bidx = _background(poly,latent,left,raw)
-                # Jointly project onto low-degree backgrounds: a strong curved
-                # component can hide a weak interaction from marginal screening.
                 complete = [i for i,a in enumerate(poly) if a.degree <= 2]
                 bgidx = list(dict.fromkeys([*complete, *bidx])) if len(complete) < len(left)//3 else bidx
                 outer_atoms = [poly[i] for i in bgidx]
                 b, bc, bs = _center_columns(np.column_stack([a.values for a in outer_atoms]),left)
                 background = np.column_stack((np.ones(len(x)),b))
-                # The raw basis handles unrestricted multivariate directions.
-                # One extra nominated polynomial term can capture a curved argument.
                 directions = [raw]
                 if len(bidx)>len(raw):
                     directions.append(raw + [bidx[len(raw)]])

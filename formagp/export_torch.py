@@ -37,8 +37,6 @@ def _initialize_torch():
     global torch
     global SingleSymPyModule
 
-    # Way to lazy load torch, only if this is called,
-    # but still allow this module to be loaded in __init__
     if not torch_initialized:
         import torch as _torch
 
@@ -50,7 +48,6 @@ def _initialize_torch():
             sympy.div: torch.div,
             sympy.Abs: torch.abs,
             sympy.sign: torch.sign,
-            # Note: May raise error for ints.
             sympy.ceiling: torch.ceil,
             sympy.floor: torch.floor,
             sympy.log: torch.log,
@@ -65,7 +62,6 @@ def _initialize_torch():
             sympy.tan: torch.tan,
             sympy.atan: torch.atan,
             sympy.atan2: torch.atan2,
-            # Note: May give NaN for complex results.
             sympy.cosh: torch.cosh,
             sympy.acosh: torch.acosh,
             sympy.sinh: torch.sinh,
@@ -76,7 +72,6 @@ def _initialize_torch():
             sympy.re: torch.real,
             sympy.im: torch.imag,
             sympy.arg: torch.angle,
-            # Note: May raise error for ints and complexes
             sympy.erf: torch.erf,
             sympy.loggamma: torch.lgamma,
             sympy.Eq: torch.eq,
@@ -113,7 +108,6 @@ def _initialize_torch():
                     self._torch_func = lambda: self._value
                     self._args = ()
                 elif issubclass(expr.func, sympy.Rational):
-                    # Includes Integer, since Integer is a subclass of Rational
                     self.register_buffer(
                         "_value", torch.tensor(float(expr), dtype=constant_dtype)
                     )
@@ -133,7 +127,6 @@ def _initialize_torch():
                     self._torch_func = lambda: self._value
                     self._args = ()
                 elif issubclass(expr.func, sympy.NumberSymbol):
-                    # Can get here from exp(1) or exact pi
                     self.register_buffer(
                         "_value", torch.tensor(float(expr), dtype=constant_dtype)
                     )

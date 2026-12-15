@@ -22,8 +22,6 @@ class ExponentPolicy:
     def fraction(self, value: float) -> Fraction | None:
         dtype = np.float32 if self.precision == 32 else np.float64
         cast_value = dtype(value)
-        # Only exact equality at the search precision is allowed. No rounding
-        # to the nearest fraction and no tolerance-based rationalization.
         return next((q for q in self.candidates if dtype(float(q)) == cast_value), None)
 
 

@@ -41,7 +41,6 @@ def test_nonlinear_relevance_full_support_and_private_rng(mode):
     assert report['sampled_rows'] == 256
     assert report['effective'] == 'relevance'
     assert np.array_equal(prior, fit_feature_sampling(X, y, mode)[0])
-    # Reordering input columns reorders the same learned probabilities.
     order = [7, 1, 0, 2, 3, 4, 5, 6]
     assert np.allclose(prior[order], fit_feature_sampling(X[:, order], y, mode)[0])
     assert np.allclose(prior, fit_feature_sampling(-X * 1e200, y * 1e-200, mode)[0])
@@ -181,7 +180,6 @@ def test_uniform_fallback_native_view_pickle_and_legacy_plain_warm_fit(tmp_path,
     restored_options = jl_deserialize(restored.julia_options_stream_)
     assert bool(jl.isa(restored_options, OS.FeatureSamplingOptions)) == (mode != 'uniform')
 
-    # Old relevance fallbacks stored plain options. Only comparison may peel the new view.
     model.julia_options_stream_ = jl_serialize(OS._feature_sampling_compatibility_view(options))
     model.warm_start = True
     model.fit(X, y)
@@ -190,7 +188,6 @@ def test_uniform_fallback_native_view_pickle_and_legacy_plain_warm_fit(tmp_path,
     assert OS.feature_sampling_weights(resumed, 1) is None
     assert model.feature_sampling_report_['effective'] == 'uniform'
     assert model.feature_sampling_report_['weights'] is None
-    # The normalized comparison still reaches the existing base-policy checker.
     model.maxsize = 11
     with pytest.raises(Exception, match='maxsize'):
         model.fit(X, y)

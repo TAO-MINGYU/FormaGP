@@ -77,22 +77,17 @@ def _screen(z, gates, background, y, discovery, ops):
     dirs = _directions(z[discovery],values,residual)
     grid = np.vstack([s*dirs for s in (.6, 1.35, 2.65)])
     projection = z[discovery] @ grid.T
-    # Scale columns for screening to avoid placing very large exp() values
-    # above linear amplitudes just because of their units.
     h = np.column_stack([g.values[discovery] for g in gates])
     h = h / np.maximum(np.linalg.norm(h,axis=0),1e-100)
     candidates = []
     for op in ops:
         best = []
-        # Only exp absorbs a constant shift into its fitted amplitude.
         for phase in ((0.,) if op == "exp" else (0., .75)):
             g,_ = _activation(projection+phase,op)
             g /= np.maximum(np.linalg.norm(g,axis=0),1e-100)
             dot = (residual[:,None]*h).T @ g
             norm2 = (h*h).T @ (g*g)
             scores = dot*dot / np.maximum(energy*norm2,1e-100)
-            # Score products on the common grid, then evaluate a few nominees
-            # after projecting out the actual fitted background.
             for flat in np.argsort(-scores.ravel(),kind="stable")[:20]:
                 j,k = np.unravel_index(flat,scores.shape)
                 term = np.column_stack((g[:,k], h[:,j]*g[:,k]))
@@ -101,7 +96,6 @@ def _screen(z, gates, background, y, discovery, ops):
                 best.append((float(gain),int(j),int(k),phase))
         used = set()
         for gain,j,k,phase in sorted(best,key=lambda r:-r[0]):
-            # Two distinct amplitude hypotheses per outer operation.
             signature = (gates[j].name,gates[j].argument or gates[j].label)
             if signature in used or gain < .04:
                 continue
@@ -141,8 +135,6 @@ def _fit(z, background, y, rows, gate, op, initial, phase):
         inv = np.linalg.pinv(W,rcond=1e-9)
         w = inv@yn
         err = W@w-yn
-        # The derivative for the fitted amplitudes is obtained from their
-        # normal equations; no finite differencing of the linear solve.
         force = dg*(w[0]+w[1]*h)[:,None]
         correction = np.stack((err@dg,(err*h)@dg))
         if dh is not None:
@@ -197,8 +189,6 @@ def _render(fit, op, gate, dc, ds, inner_names, bc, bs, background_names, y_scal
         h = _wrapped(gate.name,a)
     else:
         h = gate.label
-    # Ignore contributions at numerical precision in standardized background
-    # coordinates. Re-evaluate the emitted text on each validation fold.
     coeff = np.where(abs(w[1:-2]) < 1e-6*y_scale,0.,w[1:-2])/bs
     offset = w[0]-coeff@bc
     if abs(offset)<1e-6*y_scale:

@@ -51,7 +51,6 @@ def _relevance_distribution(masses, *, adaptive=False):
         prior = mixture / p + (1 - mixture) * probabilities
     else:
         mixture = UNIFORM_MIXTURE
-        # Retain the original fixed-prior operation order exactly.
         prior = UNIFORM_MIXTURE / p + (1 - UNIFORM_MIXTURE) * masses / masses.sum()
     prior /= prior.sum()
     return prior, mixture, concentration
@@ -114,7 +113,6 @@ def _weighted_feature_prior(X, y, sample_weight, mode, distribution):
             report["feature_kernel_calls"] += 1
             feature_kernel = _weighted_distance_kernel(block_inputs[:, j], block_probabilities)
             if feature_kernel is not None:
-                # Keep every output's original clipping and addition order.
                 for kernel in block_targets:
                     scores[j] += float(np.clip(np.sum(feature_kernel * kernel), 0.0, 1.0))
         block_targets.clear()

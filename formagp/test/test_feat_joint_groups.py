@@ -188,9 +188,6 @@ def test_public_training_preparation_retains_the_known_joint_log_bundle():
     assert 0 < curve["small_projection_solves"] <= config.parameterized_curve_budget
     assert curve["preferred_group_work"]["successful_solves"] > 0
     assert feat.report_["proxy_work"]["preferred_group_work"]["successful_solves"] > 0
-    # This public RNG produces engine seed189304242, whereas the earlier
-    # private component used903577129. Here the initializer itself needs the
-    # joint solve; the reversed-prefix test separately requires reuse.
     assert head["preferred_group_work"]["attempts"] == 1
     assert head["preferred_group_work"]["successful_solves"] == 1
     assert head["preferred_group_work"]["failed_solves"] == 0

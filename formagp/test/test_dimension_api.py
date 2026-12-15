@@ -66,7 +66,7 @@ def test_checkpoint_discards_legacy_dimension_fields_without_restoring_behavior(
     state[name] = value
     restored = FormaGPRegressor.__new__(FormaGPRegressor)
     restored.__setstate__(state)
-    assert state[name] is value  # Loading must not mutate caller-owned state.
+    assert state[name] is value
     assert not set(LEGACY_FIELDS).intersection(restored.__dict__)
     assert bool(getattr(restored, "_legacy_dimension_configuration_", False)) == (
         value is not None

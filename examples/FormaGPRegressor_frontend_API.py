@@ -82,8 +82,15 @@ def build_model():
         # Positive degrees of freedom for Student-t loss.
         # Type: float
         student_nu=4.0,
-        # Select from equations_. best balances error and complexity, accuracy minimizes loss, and score maximizes score.
-        # simplicity chooses the least complex model within the allowed training loss gap using training data alone.
+        # best considers equations within 1.5 times the minimum training loss.
+        # For ordinary unweighted squared error on the log scale, it balances
+        # training error against complexity, residual variability and the
+        # influence of individual observations. A robust constant update can
+        # change the selected equation. Its loss is scored on the original rows.
+        # The CSV preserves the raw archive. Save the estimator to replay best.
+        # Numerical zeros or missing metadata fall back to the highest eligible score.
+        # accuracy minimizes loss. score maximizes score. simplicity selects the
+        # least complex equation within the specified training loss gap.
         # Type: Literal['best', 'accuracy', 'score', 'simplicity']
         model_selection="best",
         # Absolute gap on the native training loss scale for simplicity only. This value is in native loss units, independent of normalized RMSE. The default admits only ties at the best loss.
@@ -1301,24 +1308,24 @@ RESULT_ATTRIBUTES = {
 
 # region Source provenance and coverage baseline
 SOURCE_SHA256 = {
-    "formagp/feature_sampling.py": "1267b71c039d0c35b78091cadc19aac7a4ef26848f1dbb8999074f7b27332b1c",
-    "formagp/rnn_gpsr.py": "fbafc9c4245c44735987cd23aff35731d71ea411bc8334489ea730e31b028b60",
-    "formagp/feature_selection.py": "614e4e41c490bf1e8b8de8517ff2b35711fa6bb43d87b44be08079bbb26dfdc8",
+    "formagp/feature_sampling.py": "e1557d43e9eebbeb1fa1b6bc4396b440d19db78477aad59b03c5e2f21d4aa952",
+    "formagp/rnn_gpsr.py": "23aabea1d740c9dbfb386010e95623de98a535229a1685f5771a3d35a2ed6d69",
+    "formagp/feature_selection.py": "df680622de1d411aa134c1b19ce5e39be1b3ecfd7caf386c51d0e60cfd174db8",
     "formagp/migration.py": "45544ad9033197a2cf92ae052fa5d3d842811ad894ca98e921ee57208922a5ac",
     "formagp/semantic.py": "2e2fee2980666d9d2060398fb62aca87f443e555f89ba20fc4089112820b7c4b",
-    "formagp/sr.py": "39d53a3c7557d11b7c93144f3c8a85a95e3b565119d3e07daae6c02920ebf0e9",
+    "formagp/sr.py": "c0a243f1b9f81fcc12c2b5e8836fb686ac844d4e927c1ca6b32a7260df60a97f",
     "formagp/param_groupings.yml": "56b10c1f37bfc0a459de4810997abe32a12fe7bb3ff4f44421010ad1c65341cd",
-    "formagp/afe_profile.py": "c3060158e9878fda63dd935ded6884e9cd2eab862474764115a7a65ea1c12ded",
-    "formagp/operator_generation.py": "4c4ad5013c34cd8190cf0a8e9dcc3778fcc4835549c9d8641724316b2495475f",
-    "formagp/feature_engineering.py": "d2a440e158b5f5952bb0f780f74ee23e1db4f389fe3874f71a484b0b0d35969a",
+    "formagp/afe_profile.py": "fa76b2ce3c5f936058fc71b4189b5356c81bb6e96c14f9528f91844e283e4bcb",
+    "formagp/operator_generation.py": "e96727ca6ffc1b9b89512dbfd9c10e27a39dad6a76110fb3a0bb0a374bffb110",
+    "formagp/feature_engineering.py": "cb8e12873b3819d1d870b714990c57ae1e9296a0e02012f3e6f81d039068ebd8",
     "formagp/mutations.py": "5878193b27868a1bfa25794c68938bf89aad387bf846dd3a714f15c8033f8907",
     "formagp/plugins.py": "acc55cb6879f2e7c13989914441388f4450d57fdecf92af142ea24d1468ac885",
-    "formagp/expression_specs.py": "ea5c2d45b2ce7a177d6a70f072cdbfe23e718da70f4e7d3db593f97315e1a694",
-    "formagp/logger_specs.py": "a40b20c2b824d6df54ca3859c1f3e209430bedb13583a08c4c46baaffa7ec62b",
+    "formagp/expression_specs.py": "324de76c168742f2ba7a5084e185e4d1b7a67e471a61174b5f62c880671cee3d",
+    "formagp/logger_specs.py": "77725e600c15d091904987ddb617ba14d233ff8a2af7a80c0553290bdcaed2ee",
     "formagp/deprecated.py": "fdecd7c93f0b8e8612481ee5f609466b76b0273654de45e48756e6b200bfec89",
-    "formagp/exponent_policy.py": "da78806931358343b856b48dbd446fe77afcd0c780f007b1d40012e890df90e4",
-    "formagp/_model_selection.py": "0010363746d633e6e6f989dbe9149444bab27427221d0ae3b5804030bf9d373d",
-    "formagp/_checkpoint.py": "beabfee377836f2b071375aad5c19f49720dedbc18262f22da2c51dca9bb0ad4",
+    "formagp/exponent_policy.py": "2cefa93393da60e806afa554e9fa00d02337e4021e40f552d08989bfb522d627",
+    "formagp/_model_selection.py": "f9d7a6c6d208dbf73fe6061d5f4b9670fabb97ad7b0eb673743dbd94361df1e9",
+    "formagp/_checkpoint.py": "0bc177b95b096b96c4e6878c77c198786caa98a098b7641fbfb21d6ce94c56c0",
     "formagp/_profile_options.py": "ae3eef3c1c12823eec5dd60049732ecaaea3e174c60b4930fbc7baf945baf563"
 }
 CONSTRUCTOR_PARAMETER_COUNT = 174

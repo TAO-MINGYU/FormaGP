@@ -1,5 +1,3 @@
-# Here, we monkey patch scikit-learn until this
-# issue is fixed: https://github.com/scikit-learn/scikit-learn/issues/25922
 from sklearn.utils import validation
 
 

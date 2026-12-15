@@ -39,9 +39,6 @@ def select_simplicity(equations: pd.DataFrame, loss_tolerance):
     if not np.any(valid):
         raise ValueError("No equation has finite loss and non-negative complexity")
     best_loss = np.min(loss[valid])
-    # Comparing a gap also supports signed likelihood losses. Subtraction can
-    # overflow for opposite extreme finite values; that gap exceeds any valid
-    # finite tolerance and must remain ineligible.
     with np.errstate(over="ignore", invalid="ignore"):
         eligible = valid & ((loss - best_loss) <= tolerance)
     candidates = pd.DataFrame(

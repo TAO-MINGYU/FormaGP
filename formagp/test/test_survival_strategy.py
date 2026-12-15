@@ -40,7 +40,6 @@ def test_removed_survival_strategy_is_rejected_before_fitted_state_changes(
     model.set_params(survival_strategy="competitive_age_fitness")
     if restored:
         model = pickle.loads(pickle.dumps(model))
-    # fit must reject before clearing existing results or starting the backend.
     previous_equations = object()
     model.equations_ = previous_equations
 

@@ -50,7 +50,7 @@ def test_duplicate_constant_and_size_guards():
     assert sparse_head(X, x, X, x, complexities=[30]*3)["selected"] is None
     custom = sparse_head(X, x, X, x, complexities=[2]*3,
                          max_complexity=12, constant_cost=2, mul_cost=3, add_cost=4)
-    assert custom["selected"] is None  # One coefficient term plus intercept costs 13.
+    assert custom["selected"] is None
 
 
 @pytest.mark.parametrize("kind", ["nan", "few_rows", "shape", "negative_cost", "infinite_cost"])

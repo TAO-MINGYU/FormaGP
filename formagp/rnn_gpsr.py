@@ -117,7 +117,7 @@ def ensure_torch_available() -> Any:
 
     try:
         import torch
-    except ImportError as exc:  # pragma: no cover - depends on the active environment
+    except ImportError as exc:  # pragma: no cover
         raise ImportError(
             "RNN-GPSR seeding requires PyTorch. Install the optional dependency "
             "with `python -m pip install 'formagp[rnn]'`, then retry."
@@ -149,9 +149,6 @@ def _validate_sequences(
             dangling += int(arities[token - 1]) - 1
             if dangling <= 0 and position != len(sequence) - 1:
                 raise ValueError("RNN-GPSR training sequences must be valid prefix trees")
-        # Training corpora may intentionally contain truncated prefixes (the
-        # backend can complete them during proposal seeding); only reject a
-        # sequence that closes before its final token.
 
 
 def _rank_targets(costs: np.ndarray) -> np.ndarray:
@@ -265,10 +262,6 @@ def _grammar_token_mask(
     the vocabulary contains many unary/binary operators.
     """
 
-    # ``max_length`` is the configured completion ceiling.  The returned
-    # tensor must instead use the batch's actual time dimension so it can be
-    # applied to teacher-forced logits when the longest training sequence is
-    # shorter than that ceiling.
     output_length = max_length if mask_length is None else int(mask_length)
     if output_length < 1 or output_length > max_length:
         raise ValueError("RNN-GPSR mask_length must be in [1, max_length]")
@@ -295,9 +288,6 @@ def _grammar_token_mask(
 def _formula_type_bos_token(
     vocabulary_size: int, formula_type: FormulaType
 ) -> int:
-    # A distinct BOS token makes formula_type part of the recurrent policy's
-    # actual input, rather than diagnostics-only metadata. The backend remains
-    # the hard dimensional authority after decoding.
     offsets = {"empirical": 1, "semi_theoretical": 2, "theoretical": 3}
     return vocabulary_size + offsets[formula_type]
 
@@ -397,9 +387,6 @@ def _policy_loss(
         sequence_log_probabilities[elite_mask] * elite_advantages.detach()
     ).sum() / elite_advantages.sum().clamp_min(1.0e-6)
 
-    # Pairwise ranking uses all non-tied training examples.  This is more
-    # informative than throwing away the lower-cost tail and stabilizes the
-    # policy when a feedback round contains only a few elites.
     quality_delta = effective_quality[:, None] - effective_quality[None, :]
     score_delta = sequence_log_probabilities[:, None] - sequence_log_probabilities[None, :]
     pair_mask = torch.triu(torch.ones_like(quality_delta, dtype=torch.bool), diagonal=1)
@@ -409,10 +396,6 @@ def _policy_loss(
     pairwise_loss = torch.nn.functional.softplus(-pair_sign * score_delta[pair_mask])
     pairwise_loss = (pairwise_loss * pair_weight).sum() / pair_weight.sum().clamp_min(1.0e-6)
 
-    # Priority-queue-style supervised pressure on the best expressions.  The
-    # risk-seeking term learns a quality-weighted score, while this normalized
-    # likelihood term directly increases the probability of elite trajectories.
-    # It remains finite when all examples tie (then every example is an elite).
     normalized_log_probabilities = _sequence_log_probabilities(
         torch,
         logits,
@@ -519,9 +502,6 @@ def _sample_expression_batch(
         no_valid = active_before & ~valid_mask.any(dim=1)
         active[no_valid] = False
 
-        # Inactive rows still participate in the batched recurrent pass. Give
-        # them a harmless deterministic choice so multinomial receives a valid
-        # probability row; their sampled token is ignored below.
         inactive = ~active
         if bool(inactive.any()):
             valid_mask[inactive] = False
@@ -867,8 +847,6 @@ class TorchRNNGenerator:
                     break
 
             if best_state is None:
-                # Keep a deterministic non-empty fallback policy even when
-                # validation quality is too noisy to establish a strict best.
                 best_state = {
                     name: tensor.detach().cpu().clone()
                     for name, tensor in model.state_dict().items()
@@ -902,9 +880,6 @@ class TorchRNNGenerator:
             self.diagnostics_.append(diagnostics)
 
             if not accepted:
-                # Keep search moving even when the validation score is weak.
-                # Fallback to high-ranked training expressions instead of
-                # dropping the RNN seeding channel entirely.
                 fallback_generated: list[list[int]] = []
                 fallback_seen: set[tuple[int, ...]] = set()
                 for index in _rank_replay_indices(costs, sequences):
@@ -988,9 +963,6 @@ class TorchRNNGenerator:
                     if tuple(sequence) not in replay_keys
                 ]
                 generated = generated[:requested_count]
-                # The replay prefix is now part of the returned population.  Mark
-                # it as seen before fallback filling, otherwise a replayed elite
-                # can be appended a second time when sampling under-fills.
                 seen.update(replay_keys)
             if len(generated) < requested_count:
                 for index in _rank_replay_indices(costs, sequences):

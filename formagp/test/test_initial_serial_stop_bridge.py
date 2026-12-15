@@ -48,7 +48,6 @@ def test_known_initial_target_stops_before_cycles_and_preserves_checkpoint(tmp_p
         precision=64,parallelism='serial',deterministic=True,random_state=34919,
         return_statistics=True,progress=False,verbosity=0,output_directory=str(tmp_path),
     )
-    # Supplied structure is a stopping/checkpoint fixture, never discovery evidence.
     before=X.tobytes(),y.tobytes()
     model.fit(X,y,**metadata)
     stats=model.search_stats_
@@ -57,7 +56,6 @@ def test_known_initial_target_stops_before_cycles_and_preserves_checkpoint(tmp_p
     assert np.sum(stats['dispatches']['initial_submitted'])==0
     assert np.sum(stats['dispatches']['continuation_submitted'])==0
     assert np.sum(stats['dispatches']['received'])==0
-    # The empirical polynomial seed checks its fit and scores the expression before dispatch.
     seed_evaluations = 2 if formula_type == 'empirical' else 0
     assert stats['reported_evaluations_by_output_population'] == [[seed_evaluations, 0, 0]]
     assert not stats['evaluation_accounting']['physical_work_complete']

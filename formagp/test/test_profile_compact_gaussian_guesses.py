@@ -28,8 +28,6 @@ def test_constant_amplitude_is_independently_refitted_and_parent_is_retained(mon
     train = rng.uniform(-1.4, 1.4, (512, 2))
     fresh = rng.uniform(-1.8, 1.8, (300, 2))
     k = np.sqrt(.65)
-    # An affine amplitude can compensate for a small error in the Gaussian
-    # center to first order. Its near-exact parent need not be the shortest form.
     delta = .0002
     axis = f"(({k} * (x + (-0.4*z))) + {k*(.18+delta)})"
     amp = f"(.77 * (1.0 + ({2*.65*delta} * (x + ((-.4*z) + .18)))))"

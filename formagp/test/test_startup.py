@@ -168,7 +168,6 @@ class TestRegistryHelper(unittest.TestCase):
         def failing_operation():
             self.recorded_env_vars.append(os.environ[PREFERENCE_KEY])
             self.hits += 1
-            # Just add some package I know will not exist and also not be in the dependency chain:
             jl.Pkg.add(name="AirspeedVelocity", version="100.0.0")
 
         self.failing_operation = failing_operation
@@ -184,7 +183,7 @@ class TestRegistryHelper(unittest.TestCase):
 
     def test_non_julia_errors_reraised(self):
         with self.assertRaises(SyntaxError) as context:
-            try_with_registry_fallback(lambda: exec("invalid syntax !@#$"))  # noqa: S102 - intentional syntax-error probe
+            try_with_registry_fallback(lambda: exec("invalid syntax !@#$"))  # noqa: S102
         self.assertNotIn("JuliaError", str(context.exception))
 
     def test_julia_error_triggers_fallback(self):
@@ -203,11 +202,9 @@ class TestRegistryHelper(unittest.TestCase):
             str(warn_context.warning),
         )
 
-        # Verify both modes are tried in order
         self.assertEqual(self.recorded_env_vars, ["conservative", "eager"])
         self.assertEqual(self.hits, 2)
 
-        # Verify environment is restored
         self.assertEqual(os.environ[PREFERENCE_KEY], "conservative")
 
     def test_eager_mode_fails_directly(self):
@@ -219,7 +216,7 @@ class TestRegistryHelper(unittest.TestCase):
         self.assertIn("Unsatisfiable requirements detected", str(context.exception))
         self.assertEqual(
             self.recorded_env_vars, ["eager"]
-        )  # Should only try eager mode
+        )
         self.assertEqual(self.hits, 1)
 
 

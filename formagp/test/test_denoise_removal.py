@@ -116,7 +116,6 @@ def test_supplied_targets_reach_real_search_unchanged(tmp_path, monkeypatch, cas
     for name, expected in original_metadata.items():
         np.testing.assert_array_equal(fit_kwargs[name], expected)
 
-    # Rejected old fit arguments must preserve the existing search and predictions.
     prediction = model.predict(x)
     stream = model.julia_state_stream_
     for value in [None, x]:

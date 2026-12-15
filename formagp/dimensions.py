@@ -84,8 +84,6 @@ def normalize_dimension(value: Any, *, name: str = "dimension") -> DimensionVect
             result[index[basis]] = float(exponent)
         return tuple(result)
 
-    # NumPy arrays are not guaranteed to register as collections.abc.Sequence
-    # across NumPy versions, so handle one-dimensional arrays explicitly.
     if isinstance(value, np.ndarray):
         if value.ndim != 1:
             raise ValueError(f"{name} must be a one-dimensional length-7 vector")

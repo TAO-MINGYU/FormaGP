@@ -89,7 +89,6 @@ def discover_periodic_pair(train_X, train_y, construction_X, construction_y,
             retained.sort(key=lambda fit: fit["train_mse"])
             del retained[3:]
             report["retained_pair_peak"] = max(report["retained_pair_peak"], len(retained))
-        # Only the three training-ranked pair candidates receive nonlinear work.
         for index, candidate in enumerate(list(retained)):
             best = candidate
 
@@ -104,7 +103,6 @@ def discover_periodic_pair(train_X, train_y, construction_X, construction_y,
             result = least_squares(residual, candidate["omega"], bounds=([.125, -8.], [8., 8.]),
                                    max_nfev=24, ftol=1e-11, xtol=1e-11, gtol=1e-11)
             report["optimizer_reported_nfev"] += int(result.nfev)
-            # Construction may reject a training-only refinement.
             if best["construction_mse"] < candidate["construction_mse"]:
                 retained[index] = best
     except _BudgetExhausted:

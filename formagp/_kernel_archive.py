@@ -278,7 +278,6 @@ def _discover_blocks(eng, X, y, train, folds, names, seed, kernel_seed, report, 
     points = X[train[:84]]
     g = _kernel_gradient(x, residual[train], points, kernel_seed)
     if not nuisance:
-        # Pair scoring uses both the full derivative and its linear-background residual.
         g = g + coef[1:]
     if not nuisance and x.shape[1] > 8:
         moment_columns = order.tolist()

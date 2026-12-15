@@ -58,8 +58,6 @@ def test_refit_updates_nodes_bundles_and_reports_without_mutating_selection():
     assert head['linear_solve_calls'] == 5 and head['log_parameter_refit']['linear_solve_attempts'] == 1
     old = predict_affine(report['head'], ensemble.transform(X))
     new = predict_affine(head['head'], result.transform(X))
-    # An irreducible noise realization prevents arbitrary reduction ratios.
-    # Independent QR verifies the global linear optimum for this fixed pole.
     design = np.column_stack([ensemble.transform(X)[:, 5:8], X[:, 2], np.ones(len(X))])
     q, r = np.linalg.qr(design, mode='reduced')
     oracle = design @ np.linalg.solve(r, q.T@y)

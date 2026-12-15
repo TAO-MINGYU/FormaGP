@@ -18,7 +18,6 @@ try:
 except ImportError:
     from typing_extensions import TypeAlias  # noqa: UP035
 
-# For type checking purposes
 if TYPE_CHECKING:
     from .sr import FormaGPRegressor as _FormaGPRegressor  # pragma: no cover
 

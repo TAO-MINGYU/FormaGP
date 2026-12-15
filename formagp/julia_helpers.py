@@ -32,7 +32,6 @@ PythonCall = jl.PythonCall
 
 jl.seval("using FormaGPCore.SymbolicRegression: plus, sub, mult, div, pow")
 
-# Cache the Julia predicate used for operator and loss validation.
 _JL_IS_FUNCTION = cast(Callable[[Any], bool], jl.seval("op -> op isa Function"))
 
 

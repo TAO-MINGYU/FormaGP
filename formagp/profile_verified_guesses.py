@@ -56,7 +56,6 @@ def _square(p):
         return None
     linear=np.array([p.get((name,),0.) for name in names])
     shift=linear[i]/(2*weight)
-    # A bare square of one variable would only permute an existing product.
     if np.count_nonzero(vector)==1 and shift==0:
         return None
     remainder=linear-2*weight*shift*vector
@@ -95,8 +94,6 @@ def _validated(text, original, X, y, names, unary, binary, maxsize, maxdepth):
     size,depth=_limits(text,unary,binary)
     if size>maxsize or depth>maxdepth:
         return None
-    # No fitted parameters are introduced. Check the algebraic rewrite on the
-    # original scale, in addition to its parent's independently fitted CV score.
     sample=np.random.default_rng(0).choice(len(y),min(512,len(y)),replace=False)
     rows=np.array_split(sample,2)
     with np.errstate(all="ignore"):
@@ -166,8 +163,6 @@ def plan_profile_verified_guesses(X,y,feature_names,*,groups,unary_operators,
                 variants.append(dict(r,equation=candidate,complexity=size,depth=depth,
                                      source="verified_rewrite",parent_equation=text))
     variants.sort(key=lambda r:(r["complexity"],r["depth"],r["equation"]))
-    # Preserve the strongest original representation, then admit a checked
-    # rewrite before filling remaining verified slots from the original list.
     quality=[strong[0],*variants,*strong[1:]]
     chosen={}
     cap=max(1,max_guesses//2)

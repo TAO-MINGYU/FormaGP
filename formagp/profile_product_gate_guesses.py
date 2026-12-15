@@ -34,8 +34,6 @@ def _nominated_products(atoms, target, train, basis, operators):
     columns = np.column_stack([gate.values[train] for gate in gates])
     columns -= projector @ (projector.T @ columns)
     scores = abs(residual @ columns) / np.maximum(np.linalg.norm(columns, axis=0), 1e-12)
-    # At most three different products, with two distinct activation functions
-    # per product. Frequency and phase will be re-estimated from training data.
     order = np.argsort(-scores, kind="stable")
     top = list(dict.fromkeys(products[j] for j in order))[:3]
     result = []
@@ -76,8 +74,6 @@ def _verified_product(x, y, names, unary, binary, maxsize, maxdepth, report):
             for train, valid in folds:
                 k, shift, v, w = _fit(z[:, raw], basis, target, train, gate, op, initial, phase)
                 report["product_gate_fits"] += 1
-                # The gate uses the uncentered product divided by its training
-                # scale. Normalize its phase before fitting it into the amplitude.
                 h = _canonical_term(gate.name, v, (0,), [atoms[index]], np.array([0.]),
                                     np.array([gate.scale]), 1., unary)
                 if h is None or abs(w[-1])*gate.values[train].std() <= 1e-7*target[train].std():

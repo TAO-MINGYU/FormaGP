@@ -20,7 +20,7 @@ def test_formula_type_rejects_unknown_values():
         FormaGPRegressor(formula_type="invalid")
     except ValueError as exc:
         assert "formula_type" in str(exc)
-    else:  # pragma: no cover - defensive assertion
+    else:  # pragma: no cover
         raise AssertionError("invalid formula_type was accepted")
 
 

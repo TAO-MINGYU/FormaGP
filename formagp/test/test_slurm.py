@@ -52,7 +52,6 @@ class TestSlurm(unittest.TestCase):
             julia_depot_dir = self.julia_depot_dir_obj.name
 
         self.compose_env = dict(os.environ)
-        # Uniquify per-test so parallel/unexpected leftovers don't collide.
         self.compose_env["COMPOSE_PROJECT_NAME"] = (
             f"formagpslurm{os.getpid()}_{time.time_ns()}"
         )

@@ -50,8 +50,6 @@ def test_lexicase_modes_actual_batch_fit_and_checkpoint(tmp_path, mode):
     restored = pickle.loads(pickle.dumps(model))
     assert restored.parent_selection_diagnostic_ == model.parent_selection_diagnostic_
     assert str(restored.sympy()) == str(model.sympy())
-    # Pickle rebuilds NumPy callables from the equation; Float32 arithmetic
-    # can differ by an ULP from the live backend evaluation.
     np.testing.assert_allclose(
         restored.predict(x), prediction, rtol=4 * np.finfo(np.float32).eps, atol=1e-7
     )

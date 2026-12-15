@@ -13,7 +13,6 @@ class TestTorch(unittest.TestCase):
     def setUp(self):
         np.random.seed(0)
 
-        # Need to import after juliacall:
         import torch
 
         self.torch = torch
@@ -60,7 +59,7 @@ class TestTorch(unittest.TestCase):
 
         np.testing.assert_almost_equal(
             tformat(self.torch.tensor(X.values)).detach().numpy(),
-            np.square(np.cos(X.values[:, 1])),  # Selection 1st feature
+            np.square(np.cos(X.values[:, 1])),
             decimal=3,
         )
 
@@ -95,7 +94,7 @@ class TestTorch(unittest.TestCase):
 
         np.testing.assert_almost_equal(
             tformat(self.torch.tensor(X)).detach().numpy(),
-            np.square(np.cos(X[:, 1])),  # 2nd feature
+            np.square(np.cos(X[:, 1])),
             decimal=3,
         )
 
@@ -148,8 +147,6 @@ class TestTorch(unittest.TestCase):
             extra_torch_mappings={MyCustomOperator: self.torch.sin},
         )
         model.refresh(run_directory=str(Path(model.output_directory_) / model.run_id_))
-        # self.assertEqual(str(model.sympy()), "sin(x1)")
-        # Will automatically use the set global state from get_hof.
 
         tformat = model.pytorch()
         self.assertEqual(
@@ -162,12 +159,9 @@ class TestTorch(unittest.TestCase):
         )
 
     def test_avoid_simplification(self):
-        # SymPy should not simplify without permission
         torch = self.torch
         ex = formagp.export_sympy.formagp2sympy(
             "square(exp(sign(0.44796443))) + 1.5 * x1",
-            # ^ Normally this would become exp1 and require
-            #   its own mapping
             feature_names_in=["x1"],
             extra_sympy_mappings={"square": lambda x: x**2},
         )
@@ -181,7 +175,6 @@ class TestTorch(unittest.TestCase):
         )
 
     def test_issue_656(self):
-        # Should correctly map numeric symbols to floats
         E_plus_x1 = sympy.exp(1) + sympy.symbols("x1")
         m = formagp.export_torch.sympy2torch(E_plus_x1, ["x1"])
         X = np.random.randn(10, 1)
@@ -192,8 +185,6 @@ class TestTorch(unittest.TestCase):
         )
 
     def test_constant_arguments(self):
-        # Test that functions with constant arguments work correctly
-        # Regression test for https://github.com/astroautomata/PySR/issues/656
         test_cases = [
             (formagp.export_sympy.formagp2sympy("sqrt(2)"), np.sqrt(2)),
             (sympy.exp(2), np.exp(2)),
@@ -206,7 +197,6 @@ class TestTorch(unittest.TestCase):
             result = m(self.torch.randn(10, 1))
             np.testing.assert_almost_equal(result.item(), expected, decimal=3)
 
-        # Test with variables: sqrt(2) * x
         x = sympy.symbols("x")
         expr = sympy.sqrt(2) * x
         m = formagp.export_torch.sympy2torch(expr, [x])

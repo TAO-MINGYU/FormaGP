@@ -25,8 +25,6 @@ def _normalized_gaussian(text):
     fields = sorted({a for powers in polynomial for a in powers})
     if not any(polynomial.get((a, a), 0.) < 0 for a in fields):
         return None, ()
-    # This verified family has a negative square of an affine direction. The
-    # existing rank-one factorization places its scale outside the repeated axis.
     square = _square(polynomial)
     if square is None:
         return None, fields
@@ -43,8 +41,6 @@ def _constant_amplitude(x, y, names, fields, parent, unary, binary, maxsize, max
     columns = [i for i, a in enumerate(atoms) if a.degree == 1 and a.text in fields]
     if not columns:
         return None
-    # Only retry the already verified axis support, with one amplitude
-    # coefficient. Each fold nominates its starting direction on its own rows.
     z, center, scale = _center_columns(np.column_stack([a.values for a in atoms]), left)
     basis = np.column_stack((np.ones(len(y)), z))
     ceiling = min(1e-10, max(1e-22, parent["cv_relative_mse"]))

@@ -62,7 +62,7 @@ class TestJAX(unittest.TestCase):
 
         np.testing.assert_almost_equal(
             np.array(jformat["callable"](self.jnp.array(X), jformat["parameters"])),
-            np.square(np.cos(X.values[:, 1])),  # Select feature 1
+            np.square(np.cos(X.values[:, 1])),
             decimal=3,
         )
 
@@ -90,7 +90,7 @@ class TestJAX(unittest.TestCase):
 
         np.testing.assert_almost_equal(
             np.array(jformat["callable"](self.jnp.array(X), jformat["parameters"])),
-            np.square(np.cos(X[:, 1])),  # Select feature 1
+            np.square(np.cos(X[:, 1])),
             decimal=3,
         )
 

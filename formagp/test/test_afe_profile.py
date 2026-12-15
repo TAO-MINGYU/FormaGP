@@ -180,7 +180,7 @@ def test_local_prior_projection_and_dynamic_afe_matrix():
     )
     assert seen == [
         ("y", "g")
-    ]  # The builder is resolved once, not once per population.
+    ]
     assert masks["raw"] == [True, False]
     assert not report["engineered"]["uniform_feature_sampling"]
 

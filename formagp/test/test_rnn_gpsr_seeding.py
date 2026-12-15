@@ -62,8 +62,6 @@ def test_training_grammar_mask_matches_prefix_feasibility():
         torch.device("cpu"),
     )
 
-    # At the final prefix only a leaf can close the remaining dangling slot;
-    # the binary token would exceed the length ceiling.
     assert masks.shape == (1, 5, 3)
     assert masks[0, 4].tolist() == [True, True, False]
 
@@ -74,7 +72,6 @@ def test_training_grammar_mask_matches_shorter_teacher_forced_batch():
     inputs, targets, sequence_mask = _language_batch(
         torch, sequences, 4, torch.device("cpu")
     )
-    # max_length is deliberately larger than the actual batch time dimension.
     grammar_mask = _grammar_token_mask(
         torch, sequences, [0, 0, 2], 36, torch.device("cpu"), mask_length=inputs.shape[1]
     )
@@ -239,7 +236,6 @@ def test_torch_rnn_falls_back_to_training_sequences_when_quality_gate_fails() ->
     assert proposals
     assert generator.diagnostics_[-1]["accepted"] is False
     assert generator.diagnostics_[-1]["fallback_generated_count"] > 0
-    # Fallback returns a deduplicated subset of ranked training sequences.
     proposal_set = {tuple(item) for item in proposals}
     source_set = {tuple(item) for item in sequences}
     assert proposal_set.issubset(source_set)

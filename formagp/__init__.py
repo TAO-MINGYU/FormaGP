@@ -14,9 +14,6 @@ if os.environ.get("FORMAGP_USE_BEARTYPE", "0") == "1":
 
     beartype_this_package()
 
-# This must be imported as early as possible to prevent
-# library linking issues caused by numpy/pytorch/etc. importing
-# old libraries:
 from .julia_import import jl, FormaGPCore, SymbolicRegression  # isort:skip
 
 from . import sklearn_monkeypatch
@@ -70,8 +67,6 @@ from .sr import FormaGPRegressor
 
 __upstream_package__ = "PySR"
 
-# Identify this source checkout even when another editable distribution's
-# metadata is visible. Keep synchronized with pyproject.toml and wheel metadata.
 __version__ = "0.1.0"
 
 __all__ = [

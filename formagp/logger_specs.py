@@ -47,7 +47,6 @@ class TensorBoardLoggerSpec(AbstractLoggerSpec):
     overwrite: bool = False
 
     def create_logger(self) -> AnyValue:
-        # We assume that TensorBoardLogger is already imported via `julia_extensions.py`
         make_logger = jl.seval("""
             function make_logger(log_dir::AbstractString, overwrite::Bool, log_interval::Int)
                 base_logger = TensorBoardLogger.TBLogger(

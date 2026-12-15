@@ -74,9 +74,6 @@ def discover_curve_atoms(train_X, train_y, construction_X, construction_y, *,
     upper = np.maximum(T.max(axis=0), C.max(axis=0))
     base_train = np.column_stack([np.ones(len(T)), T])
     base_construction = np.column_stack([np.ones(len(C)), C])
-    # Coarse coverage first; spend refinement on a few genuinely competitive
-    # structures. Three-column/two-atom probes leave enough of the same512
-    # budget to jointly optimize both rates instead of freezing the first one.
     exp_grid = np.r_[-np.geomspace(8.0, 0.125, 9), np.geomspace(0.125, 8.0, 9)]
     pole_grid = np.linspace(math.log(.02), math.log(16.), 9)
     report.update(refinement_shortlist=4, prefix_beam_width=2, refinement_candidates=[], coarse_exp_points=18, coarse_pole_points_per_side=9,
@@ -170,8 +167,6 @@ def discover_curve_atoms(train_X, train_y, construction_X, construction_y, *,
                         if fits:
                             best = min([best, *fits], key=lambda f:f["train_mse"])
             available = budget-report["small_projection_solves"]
-            # Reserve a fair finite-difference allowance for each finalist.
-            # The hard solve() counter still covers all actual attempts.
             nfev = min(24, available//((len(trial["atoms"])+1)*allocations_left))
             if nfev < 1:
                 return best
@@ -200,9 +195,6 @@ def discover_curve_atoms(train_X, train_y, construction_X, construction_y, *,
 
     try:
         first = coarse(current)
-        # Keep one training-ranked prefix per configured family. A reciprocal
-        # approximation to an exponential must not remove the exponential
-        # branch before both nonlinear terms can be fitted jointly.
         parents = []
         for family in dict.fromkeys(families):
             pool = [fit for fit in first if fit["atoms"][0][0] == family]
@@ -217,9 +209,6 @@ def discover_curve_atoms(train_X, train_y, construction_X, construction_y, *,
             if max_atoms >= 2 and not report["budget_exhausted"]:
                 pairs = [fit for parent in parents for fit in coarse(parent)]
                 candidates.extend(pairs)
-                # Ensure the few refined pairs cover distinct family patterns,
-                # then fill remaining slots by training error. No C/V ranking
-                # is used to allocate the joint optimizer budget.
                 shortlist = []
                 patterns = sorted({tuple(sorted(a[0] for a in fit["atoms"])) for fit in pairs})
                 for pattern in patterns:
@@ -277,8 +266,6 @@ def augment_seed_nodes(engine, values, base, budget):
         report["reason"] = ("requires_exp_or_reciprocal_vocabulary" if configured is None
                             else "requires_configured_curve_vocabulary")
         return base
-    # Both parameterizations add an ordinary scalar offset to the input.
-    # Dimensionful offsets are not inferred from unlabelled float constants.
     eligible = [i for i in range(engine.n_features_in_)
                 if engine._dimension_check(FeatureNode("exp", (FeatureNode.variable(i),)))[0]]
     if not eligible:
@@ -320,8 +307,6 @@ def augment_seed_nodes(engine, values, base, budget):
     supported_signatures = {node.signature for node in supported}
     joint = tuple(node for node in selected if node.signature in supported_signatures)
     report["retained_seed_nodes"] = len(joint)
-    # These atoms were fitted together. Singleton ranking can discard both
-    # before their complementary contribution is ever scored by FEAT.
     if len(joint) >= 2:
         engine._curve_seed_bundle_ = joint
     return selected

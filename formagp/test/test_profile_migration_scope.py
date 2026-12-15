@@ -92,9 +92,6 @@ def test_actual_profile_migration_channels(
     assert profiles == ["same_a"] * 3 + ["same_b"] * 2 + ["singleton"]
     native_values, routes = migration_probe(model.julia_options_, parallelism)
     values = [list(pop) for pop in native_values]
-    # Probe every population's eligible route independently of completion order.
-    # A shared received-cycle budget does not promise all asynchronous profiles
-    # will publish candidates before the search returns.
     for i, source in enumerate(routes):
         if scope == "disabled" or (scope == "intra" and profiles[i] == "singleton"):
             assert source is None

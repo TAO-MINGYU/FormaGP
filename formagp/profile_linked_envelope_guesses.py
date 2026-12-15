@@ -26,8 +26,6 @@ def _expression(fit, columns, atoms, center, scale, target_scale, link):
         return None
     slopes /= scale[columns]
     pivot = slopes[np.argmax(abs(slopes))]
-    # Factoring the largest slope out of the square identifies its coefficient
-    # even when the fitted slopes themselves contain an irrational square root.
     offset = (params[-1] - slopes @ center[columns]) / pivot
     offset = 0. if abs(offset) < 2e-7 else _rounded(offset)
     terms = [a.text for a in atoms]

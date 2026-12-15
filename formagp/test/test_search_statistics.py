@@ -380,7 +380,6 @@ def test_inconsistent_uncollected_counts_are_rejected():
     ],
 )
 def test_actual_native_optimizer_accounting_reports_are_accepted(algorithm, budget_basis):
-    # Exercise the real producer without spending a search on each optimizer.
     make_report = sr.jl.seval("""algorithm -> begin
         source = FormaGPCore.SymbolicRegression
         options = source.Options(;

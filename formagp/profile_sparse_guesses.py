@@ -36,7 +36,7 @@ def _limits(text, unary, binary):
         if isinstance(node, (ast.Name, ast.Constant)):
             return 1, 1
         if isinstance(node, ast.UnaryOp) and isinstance(node.op, ast.USub) and isinstance(node.operand, ast.Constant):
-            return 1, 1  # Native signed constant.
+            return 1, 1
         if isinstance(node, ast.BinOp) and ops.get(type(node.op)) in binary:
             ls, ld = walk(node.left, in_trig)
             rs, rd = walk(node.right, in_trig)
@@ -75,7 +75,6 @@ def _catalog(x, names, unary):
             atoms.append(_Atom(text, np.prod(x[:, indices], axis=1),
                                frozenset(names[i] for i in indices), degree))
     linear = [a for a in atoms if a.degree == 1]
-    # Nonlinear and polynomial bases can compete side by side in an additive fit.
     for a in linear:
         scale = a.values.std()
         if scale == 0:
@@ -115,8 +114,6 @@ def _supports(matrix, target, dense=False, width=3):
     t = target - target.mean()
     proposed = set()
     if dense and matrix.shape[1] < len(t) - 4:
-        # Overcomplete rational bases may be rank deficient. Their sparse
-        # subsets are independently refitted and checked on original-y folds.
         w = np.linalg.lstsq(z, t, rcond=1e-10)[0]
         order = np.argsort(-abs(w), kind="stable")
         active = order[abs(w[order]) > 1e-9 * max(abs(w).max(), np.finfo(float).tiny)]
@@ -211,8 +208,6 @@ def _model(atoms, den, kind, y, train, valid, *, refine=False):
                         return err
             return np.full(len(target), 1e8)
 
-        # Bound the local change around each nomination; zero is a singular
-        # constant for all four unary families.
         res = least_squares(objective, frequencies, bounds=(frequencies*.15, frequencies*5),
                             max_nfev=35, ftol=1e-11, xtol=1e-11, gtol=1e-11)
         frequencies = res.x
@@ -224,7 +219,6 @@ def _model(atoms, den, kind, y, train, valid, *, refine=False):
         val = with_frequencies(valid, frequencies)
     else:
         val = cols[valid]
-    # Delete roundoff-only fitted contributions in the actual emitted formula.
     contribution = abs(w) * design.std(axis=0)
     w = np.where(contribution <= 1e-11 * target.std(), 0, w)
     if abs(intercept) <= 1e-11 * max(abs(target.mean()), target.std()):
@@ -279,7 +273,6 @@ def plan_profile_sparse_guesses(X, y, feature_names, *, groups, unary_operators,
         return [], dict(report, reason="insufficient_data")
     original_y = y
     sample = np.random.default_rng(0).choice(len(y), min(512, len(y)), replace=False)
-    # Retain at most eight ordered features, independently of the target and arm.
     indices = np.linspace(0, len(names)-1, min(8, len(names)), dtype=int)
     x, y = x[sample][:, indices], y[sample]
     sampled_names = [names[i] for i in indices]
@@ -369,8 +362,6 @@ def plan_profile_sparse_guesses(X, y, feature_names, *, groups, unary_operators,
                 report["refined_supports"] += 1
 
     def priority(candidate):
-        # Once predictive error is at floating point precision, prefer the
-        # simpler representation; keep genuine differences above the floor.
         loss = candidate["cv_relative_mse"]
         return max(loss, 1e-12), candidate["complexity"], loss, candidate["equation"]
     ranked = sorted(proposals.values(), key=priority)

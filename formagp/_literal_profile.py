@@ -95,11 +95,8 @@ def refine_literal(eng, X, y, train, folds, names, background, report, *, wide=F
         paths = list(_paths(n))
         if len(paths) == 1 and len(n.input_indices) >= 2:
             pool[n.signature] = (n, paths[0])
-    # Structural ordering only selects the bounded screening pool. Compare its
-    # candidates on training residuals, without using archived holdout scores.
     candidates = []
     if wide:
-        # Each replay and training screen is charged. Leave five units for two updates and validation.
         ordered = list(pool.values())[:min(12, (budget - 5) // 2)]
     else:
         ordered = sorted(pool.values(), key=lambda v: (v[0].depth, v[0].signature))[:max(1, min(2, budget - 6))]
@@ -146,7 +143,6 @@ def refine_literal(eng, X, y, train, folds, names, background, report, *, wide=F
         error = y - design @ beta
         if baseline is None:
             baseline = losses(error)
-        # Derivatives of the affine scaling lie in the fitted polynomial space.
         derivative = np.polynomial.legendre.legder(np.r_[0.0, beta[-8:]])
         jac = np.polynomial.legendre.legval(u[train], derivative) * dv[train] / half
         jac -= left @ (left.T @ jac)

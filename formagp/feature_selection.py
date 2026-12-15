@@ -150,16 +150,11 @@ def _fit_feature_selection(
     else:
         weights = np.asarray(weights[rows], dtype=np.float64).copy()
         maximum = weights.max(axis=0)
-        # A bounded uniform sample can miss a rare output's weighted support.
-        # Keep the proxy finite without altering the actual fitting weights.
         weights[:, maximum == 0] = 1
         with np.errstate(under="ignore"):
             weights /= np.where(maximum > 0, maximum, 1)
     row_weights = (weights / weights.sum(axis=0)).mean(axis=1)
     row_weights *= len(rows)
-    # Ratios outside float64's range become numerical zeros. Remove them from
-    # the private proxy before splitting, so a training fold cannot have zero
-    # total weight. The actual search keeps every row and its original weights.
     positive = row_weights > 0
     if not np.all(positive):
         rows, data, target, weights, row_weights = (
@@ -216,7 +211,7 @@ def _fit_feature_selection(
     groups, keys = [], {}
     for j, column in enumerate(candidates):
         values = np.asarray(X[rows, column]).copy()
-        values[values == 0] = 0  # Canonicalize signed zero without touching X.
+        values[values == 0] = 0
         key = hashlib.sha256(values.tobytes()).digest()
         if key not in keys:
             keys[key] = len(groups)
@@ -303,7 +298,6 @@ def run_feature_selection(
     return mask
 
 
-# Function has not been removed only due to usage in module tests
 def _handle_feature_selection(
     X: ndarray,
     select_k_features: int | None,

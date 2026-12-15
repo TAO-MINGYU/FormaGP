@@ -43,8 +43,6 @@ def test_raw_dominant_target_preserves_validation_gate_and_raw_inputs():
     X, _ = _data()
     y = 3 * X[:, 11] + 0.8 * X[:, 0] ** 2
     engineer = FEATLikeFeatureEngineer(_config(unary_operators=("square",)), random_state=18171).fit(X, y)
-    # The raw high-index term already explains most variance. The small
-    # nonlinear gain must still meet the existing independent-validation gate.
     assert engineer.report_["status"] == "no_validated_improvement"
     assert engineer.accepted_proposals_ == []
     transformed = engineer.transform(X)

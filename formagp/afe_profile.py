@@ -227,8 +227,6 @@ def normalize_profiles(population_profiles, populations):
         raise ValueError("Population profile shares must sum to 1.0")
     if int(populations) < len(result):
         raise ValueError("populations must be at least the number of profiles")
-    # Mirror the backend's stable largest-remainder allocation before fit resets
-    # any state. A tiny positive share can otherwise receive zero populations.
     shares = np.asarray([p["share"] for p in result], dtype=float)
     ideal = (shares / shares.sum()) * populations
     counts = [int(value) for value in ideal]
@@ -345,7 +343,6 @@ def build_feature_scope(
     }
     raw_indices = [original.get(str(name), 0) for name in search_names]
     if not afe_enabled:
-        # The existing no-AFE affinity API addresses the final search columns.
         raw_indices = list(range(1, len(search_names) + 1))
         if affinity is not None and np.shape(affinity) != (
             len(search_names),

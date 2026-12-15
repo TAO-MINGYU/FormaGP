@@ -88,7 +88,6 @@ def test_run_reuses_profiles_without_caching_or_adding_default_keywords(
     assert float(sent_controls[sr.jl.Symbol("first")][
         sr.jl.Symbol("rnn_gpsr_seed_fraction")
     ]) == 0.5
-    # Equal-to-global values are transmitted but omitted from effective overrides.
     assert {str(key) for key in sr.jl.keys(captures[-1].rnn_profile_controls)} == {"second"}
     assert float(captures[-1].rnn_gpsr_seed_fraction) == 0.5
     changed = copy.deepcopy(profiles)

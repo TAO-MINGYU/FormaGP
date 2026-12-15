@@ -100,7 +100,7 @@ def test_nested_invalid_intermediate_support_is_cached_with_the_values():
     actual = e._node_support(node, e._values_train)
     _same(actual, expected)
     assert not actual[1][1]
-    assert actual[0][1] == 0  # Finite final value does not repair log(0).
+    assert actual[0][1] == 0
 
 
 @pytest.mark.parametrize("kind", ["close_constants", "signed_zero", "close_exponents"])

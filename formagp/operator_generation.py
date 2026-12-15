@@ -94,7 +94,6 @@ def attach_operator_generation(backend, jl, options, weights, exploration, profi
 
     from .julia_helpers import jl_array
 
-    # Typed constructors also preserve explicitly empty local mappings.
     make_weights = jl.seval("(xs...) -> Dict{Int,Vector{Float64}}(xs)")
     make_fields = jl.seval("(xs...) -> Dict{Symbol,Any}(xs)")
     make_profiles = jl.seval("(xs...) -> Dict{Symbol,Dict{Symbol,Any}}(xs)")

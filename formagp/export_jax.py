@@ -2,7 +2,6 @@ import numpy as np  # noqa: F401
 import sympy  # type: ignore
 from sympy.codegen.cfunctions import log2, log10  # type: ignore
 
-# Special since need to reduce arguments.
 MUL = 0
 ADD = 1
 
@@ -12,7 +11,6 @@ _jnp_func_lookup = {
     sympy.div: "jnp.div",
     sympy.Abs: "jnp.abs",
     sympy.sign: "jnp.sign",
-    # Note: May raise error for ints.
     sympy.ceiling: "jnp.ceil",
     sympy.floor: "jnp.floor",
     sympy.log: "jnp.log",
@@ -27,7 +25,6 @@ _jnp_func_lookup = {
     sympy.tan: "jnp.tan",
     sympy.atan: "jnp.atan",
     sympy.atan2: "jnp.atan2",
-    # Note: Also may give NaN for complex results.
     sympy.cosh: "jnp.cosh",
     sympy.acosh: "jnp.acosh",
     sympy.sinh: "jnp.sinh",
@@ -38,7 +35,6 @@ _jnp_func_lookup = {
     sympy.re: "jnp.real",
     sympy.im: "jnp.imag",
     sympy.arg: "jnp.angle",
-    # Note: May raise error for ints and complexes
     sympy.erf: "jsp.erf",
     sympy.erfc: "jsp.erfc",
     sympy.LessThan: "jnp.less",
@@ -224,12 +220,11 @@ def sympy2jax(
     hash_string = "A_" + str(abs(hash(str(expression) + str(symbols_in))))
     text = f"def {hash_string}(X, parameters):\n"
     if selection is not None:
-        # Impose the feature selection:
         text += f"    X = X[:, {list(selection)}]\n"
     text += "    return "
     text += functional_form_text
     ldict = {}
-    exec(text, globals(), ldict)  # noqa: S102 - generated expression evaluator
+    exec(text, globals(), ldict)  # noqa: S102
     dtype = (
         jnp.float64 if precision == 64 else (jnp.float32 if precision == 32 else None)
     )

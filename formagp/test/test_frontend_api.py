@@ -195,7 +195,7 @@ def test_numeric_checkpoint_discards_removed_defaults_and_translates_operators()
     assert not set(REMOVED).intersection(
         pickle.loads(pickle.dumps(restored)).get_params()
     )
-    assert "_checkpoint_schema_version" in state  # Input state was not mutated.
+    assert "_checkpoint_schema_version" in state
 
 
 def test_numeric_checkpoint_translates_old_groups_and_receiver():

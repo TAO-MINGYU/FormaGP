@@ -95,8 +95,6 @@ def _assert_native_checkpoint_contract(model, X, y, expected):
     from formagp.julia_helpers import jl_deserialize
 
     options = jl_deserialize(model.julia_options_stream_)
-    # Core rescales before normalizing to support very large finite weights.
-    # The native vector can differ from the frontend prior by rounding.
     native_expected = expected / expected.max()
     native_expected /= native_expected.sum()
     np.testing.assert_array_equal(np.asarray(options.feature_sampling_weights), native_expected)

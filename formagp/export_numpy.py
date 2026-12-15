@@ -58,8 +58,6 @@ class CallableEquation:
         return f"FormaGPFunction(X=>{self._sympy})"
 
     def __getstate__(self):
-        # lambdify creates a runtime function that ordinary pickle cannot save.
-        # Old checkpoints have no cache; both old and new objects rebuild lazily.
         state = {
             key: value for key, value in self.__dict__.items() if key != "_lambda_cache"
         }
@@ -69,7 +67,6 @@ class CallableEquation:
     def __call__(self, X):
         expected_shape = (X.shape[0],)
         if isinstance(X, pd.DataFrame):
-            # Lambda function takes as argument:
             return self._lambda(
                 **{k: X[k].values for k in map(str, self._sympy_symbols)}
             ) * np.ones(expected_shape)

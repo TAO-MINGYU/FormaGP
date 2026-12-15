@@ -89,7 +89,6 @@ def accepted_ratio(eng, X, y, train, folds, names, selected, order, report):
     costs["terminal_replay"] += 1
     if not valid.all() or z[train].std() < 1e-12:
         return
-    # The initial coordinate and final readout share the flexible response basis.
     design, t, half = _legendre_design(raw, z, train)
     left, singular, right = np.linalg.svd(design[train], full_matrices=False)
     costs["profile_fit"] += 1

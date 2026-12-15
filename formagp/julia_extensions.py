@@ -18,9 +18,6 @@ def load_required_packages(
     cluster_manager: str | None = None,
     logger_spec: AbstractLoggerSpec | None = None,
 ):
-    # Validate before installing any optional package.  In particular, an
-    # invalid cluster-manager string must not cause a registry operation for
-    # ``ClusterManagers`` before _load_cluster_manager reports the typo.
     if cluster_manager is not None:
         _validate_cluster_manager(cluster_manager)
     if turbo:

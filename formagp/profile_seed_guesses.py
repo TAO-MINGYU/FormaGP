@@ -120,7 +120,6 @@ def plan_profile_guesses(X, y, feature_names, *, groups, unary_operators,
             fitted[terms] = _fit_terms(terms, values, target, folds, baseline)
         return fitted[terms]
 
-    # None is the common pool. Only explicitly named groups reserve a slot.
     for name, group in [*groups.items(), (None, {})]:
         requested = group.get("features")
         specified = set(requested) if requested is not None else set()

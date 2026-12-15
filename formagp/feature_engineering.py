@@ -96,10 +96,6 @@ class SurrogateEngineConfig:
         "mul",
         "div",
     )
-    # Operators used by the bounded recursive composition search.  The original
-    # four operators remain available for backwards compatibility; the additional
-    # families mirror common AI-Feynman reductions without enabling arbitrary
-    # expression enumeration.
     composition_operators: tuple[CompositionOperator, ...] = ()
     candidate_unary_operators: tuple[UnaryOperator, ...] = (
         "square",
@@ -118,9 +114,6 @@ class SurrogateEngineConfig:
     enable_separability: bool = True
     enable_parameterized_symmetry: bool = True
     enable_power_composition: bool = True
-    # Structural candidates are part of the default AFE path.  Every branch is
-    # bounded by the candidate/beam budgets below; callers can still disable a
-    # family explicitly when running an ablation.
     enable_structural_basis: bool = True
     enable_anti_invariance: bool = True
     enable_gradient_probes: bool = True
@@ -286,9 +279,6 @@ def coerce_feature_engineering_config(
         normalized = FeatureEngineeringConfig(
             surrogate_engine=surrogate,
             feat_engine=feat,
-            # Preserve the raw value until the shared validation below. Casting
-            # here would silently turn values such as 2.5 into 2 and booleans
-            # into integers, hiding malformed public configuration.
             max_generated_features=config.get("max_generated_features", 12),
         )
     else:
@@ -382,7 +372,7 @@ class FeatureComplexitySpec:
     def variable_cost(self, index: int) -> float:
         try:
             return self.variable_complexities[index]
-        except IndexError as error:  # pragma: no cover - defensive tree validation
+        except IndexError as error:  # pragma: no cover
             raise ValueError(f"feature index {index} is outside the complexity specification") from error
 
     def operator_cost(self, feature_operator: str) -> float:
@@ -406,8 +396,6 @@ class FeatureComplexitySpec:
             "reciprocal": "/",
         }
         mapping = self.operator_map
-        # Honor an explicitly configured readable helper name (for example
-        # "square") before falling back to its expanded backend operator.
         if feature_operator in mapping:
             return float(mapping[feature_operator])
         backend_name = aliases.get(feature_operator, feature_operator)
@@ -524,8 +512,6 @@ class FeatureDimensionSpec:
     def validate(self, node: FeatureNode) -> tuple[bool, str, str | None]:
         dimension, expression, reason = self._infer(node)
         if self.policy == "ignore":
-            # Empirical mode never rejects a candidate because of dimensions.
-            # Keep an explicit marker when propagation is not physically defined.
             return True, expression, None
         if reason is not None or dimension is None:
             return False, expression, reason or "dimension_constraint"
@@ -652,11 +638,8 @@ class FeatureNode:
         if self.operator in {"variable", "constant"}:
             return 0
         if self.operator == "normalized_sub":
-            # normalized_sub expands to one binary root and one binary child.
             return 2 + max(child.depth for child in self.children)
         if self.operator in {"hypot", "log_ratio"}:
-            # hypot expands to sqrt(add(power(...), power(...))); log_ratio
-            # expands to log(abs(div(...))).
             return 3 + max(child.depth for child in self.children)
         if self.operator in {"exp_ratio", "sin_ratio", "cos_ratio"}:
             return 2 + max(child.depth for child in self.children)
@@ -683,9 +666,6 @@ class FeatureNode:
             return spec.constant_complexity
 
         child_costs = [child.ast_complexity(spec) for child in self.children]
-        # An explicitly named feature operator is a deliberate user override of
-        # the default expanded-AST fallback. This is important for helper names
-        # such as square/cube and for custom composition operators.
         if self.operator in spec.operator_map:
             hidden_constant = spec.constant_complexity if self.operator == "power" else 0.0
             return (
@@ -694,10 +674,8 @@ class FeatureNode:
                 + hidden_constant
             )
         if self.operator == "square":
-            # FormaGPCore's built-in square is defined as x * x.
             return spec.operator_cost("*") + 2.0 * child_costs[0]
         if self.operator == "cube":
-            # FormaGPCore's built-in cube is defined as x * x * x.
             return (
                 2.0 * spec.operator_cost("*")
                 + 3.0 * child_costs[0]
@@ -727,7 +705,6 @@ class FeatureNode:
                 + child_costs[0]
             )
         if self.operator == "normalized_sub":
-            # (a - b) / (a + b) expands both children twice.
             return (
                 spec.operator_cost("-")
                 + spec.operator_cost("+")
@@ -735,8 +712,6 @@ class FeatureNode:
                 + 2.0 * sum(child_costs)
             )
         if self.operator == "hypot":
-            # sqrt(a² + b²), represented explicitly with two power nodes and
-            # their constant leaves in the replayed AST.
             return (
                 spec.operator_cost("sqrt")
                 + spec.operator_cost("+")
@@ -1275,8 +1250,6 @@ class SurrogateFeatureEngineer:
                 for parameter in factory_parameters.values()
             )
         except (TypeError, ValueError):
-            # Some extension callables do not expose an inspectable signature;
-            # use the current factory contract in that case.
             supports_budget = True
         for attempt, budget in enumerate(budgets):
             model = (
@@ -1420,9 +1393,6 @@ class SurrogateFeatureEngineer:
     def _node_support(
         self, node: FeatureNode, X: NDArray[np.float64], *, remember=None
     ) -> tuple[NDArray[np.float64], NDArray[np.bool_]]:
-        # Evaluate every subtree separately so an undefined intermediate value
-        # cannot be hidden by a later operation (for example, 1 / (x / 0)
-        # becoming the finite value 0 after IEEE-754 propagation).
         child_values: list[NDArray[np.float64]] = []
         valid = np.ones(X.shape[0], dtype=bool)
         for child in node.children:
@@ -1466,9 +1436,6 @@ class SurrogateFeatureEngineer:
 
     @staticmethod
     def _candidate_name(node: FeatureNode) -> str:
-        # Remove only canonical variable tokens (x0, x1, ...).  A global
-        # ``replace("x", "")`` corrupts operator names such as ``exp`` and
-        # ``exp_ratio`` (for example, ``exp(x0)`` became ``ep_0``).
         cleaned = re.sub(r"x(\d+)", r"\1", node.signature)
         return "afe_" + re.sub(r"[^0-9A-Za-z_]+", "_", cleaned).strip("_")
 
@@ -1498,8 +1465,6 @@ class SurrogateFeatureEngineer:
         if self.config.composition_operators:
             configured = self.config.composition_operators
         elif tuple(self.config.candidate_operators) == ("sub", "add", "mul", "div"):
-            # Keep the historical candidate_operators switch meaningful while
-            # enabling the richer grammar for the untouched default configuration.
             configured = (
                 *self.config.candidate_operators,
                 "normalized_sub",
@@ -1802,7 +1767,6 @@ class SurrogateFeatureEngineer:
             pattern = (0, *offsets)
             if pattern in seen:
                 continue
-            # Start with disjoint blocks for the initial contiguous pattern.
             for phase in range(arity):
                 for start in range(phase, n, arity):
                     positions = tuple(sorted((start + offset) % n for offset in pattern))
@@ -1956,11 +1920,6 @@ class SurrogateFeatureEngineer:
                 max(min(construction_score, validation_score), gradient_score)
             )
             dimension_valid, dimension_reason = self._dimension_check(node)
-            # Structural candidates are an auditable archive in their own
-            # right.  A correct intermediate such as r² can have little
-            # direct target correlation before an outer transform is fitted,
-            # so utility gain is recorded separately and is not required for
-            # structural acceptance.
             structural_gate = (
                 support == 1.0
                 and dimension_valid
@@ -2108,11 +2067,6 @@ class SurrogateFeatureEngineer:
             if proposal.accepted and proposal.node is not None
             and proposal.feature_kind == "pairwise_symmetry"
         ]
-        # Structural-only archive entries are intentionally retained for
-        # downstream diagnostics, but feeding every one into the composition
-        # beam would spend the bounded grammar on unary transforms of noise.
-        # Keep canonical coordinates even without independent target gain:
-        # an outer transform can make them useful at a later beam depth.
         structural_seed_relations = {
             "symmetric_sum",
             "radial_square",
@@ -2166,10 +2120,6 @@ class SurrogateFeatureEngineer:
             proposal.node for proposal in reduced_proposals if proposal.node is not None
         ]
         typed_reduced = cast(list[FeatureNode], reduced_nodes)
-        # Reduced symmetry variables carry stronger structural evidence than
-        # untouched columns.  Put them first so the bounded candidate budget
-        # reaches compositions such as (x1+x2)*(x3-x4) before spending all
-        # slots on raw/raw combinations.
         base_nodes = typed_reduced + raw_nodes
         seen: set[str] = {node.signature for node in base_nodes}
         seen.update(
@@ -2258,7 +2208,6 @@ class SurrogateFeatureEngineer:
                         skipped_binary += 1
                         return skipped_binary == sliced_allowance
                     if feature_kind == "unary_composition" and skipped_unary < closure_slots:
-                        # Count only requests that the original layer would actually score.
                         seen.add(node.signature)
                         skipped_unary += 1
                         return skipped_unary == closure_slots
@@ -2282,16 +2231,8 @@ class SurrogateFeatureEngineer:
                     remember(layer_proposals[-1], key)
                 return False
 
-            # Reserve the first part of each layer for binary composition.  A
-            # unary-first loop can exhaust the bounded beam on transforms of a
-            # single coordinate before it ever tries the structural product
-            # or sum that defines the target.
             budget_reached = False
             if self.config.enable_recursive_composition:
-                # Try pairings among the canonical structural seeds before the
-                # broad beam.  This is the small, high-value portion of the
-                # grammar that turns two discovered coordinates such as
-                # ``x0+x1`` and ``x2-x3`` into their outer composition.
                 priority_binary_operators = tuple(
                     operator
                     for operator in ("add", "mul")
@@ -2316,9 +2257,6 @@ class SurrogateFeatureEngineer:
                     if budget_reached:
                         break
 
-                # Always probe raw pairs for explicitly configured operators;
-                # this keeps a narrow grammar such as only ``normalized_sub``
-                # useful even when the structural archive is enabled.
                 if not budget_reached:
                     for left_index, left in enumerate(raw_nodes):
                         for right in raw_nodes[left_index + 1 :]:
@@ -2388,9 +2326,6 @@ class SurrogateFeatureEngineer:
                     if budget_reached:
                         break
 
-            # ``budget_reached`` here means the reserved recursive slice was
-            # filled, not that the whole layer is full.  Continue with unary
-            # transforms in the remaining slice.
             budget_reached = False
             if self.config.enable_unary_composition and not budget_reached:
                 for source in frontier:
@@ -2698,7 +2633,6 @@ class SurrogateFeatureEngineer:
         splits = (build, verify)
 
         def fit(column):
-            # Center and scale the polynomial basis using training rows only.
             sample = column[train]
             width = np.std(sample)
             z = (column - np.mean(sample)) / (width or 1.0)
@@ -2785,7 +2719,6 @@ class SurrogateFeatureEngineer:
         Z = (cols - np.mean(cols[train], axis=0)) / scale
         T = Z[train]
         target = y[train]
-        # The cubic surface's derivatives need no surrogate or finite differences.
         terms = [term for degree in range(1, 4)
                  for term in combinations_with_replacement(range(len(indices)), degree)]
         basis = np.column_stack([np.ones(len(train))] + [np.prod(T[:, term], axis=1) for term in terms])
@@ -2913,7 +2846,6 @@ class SurrogateFeatureEngineer:
                           and p.node.depth == 1 and len(p.input_indices) == 2
                           and p.support_fraction == 1.0),
                          key=lambda p: (-p.construction_score, p.complexity))
-        # Alternate raw pairs with shallow/raw pairs, retaining both directions.
         raw_pairs = ((u, v) for u in raw for v in raw if u != v)
         small = list(dict.fromkeys(p.node for p in shallow))[:3]
         mixed_pairs = (pair for node in small for atom in raw if atom.index not in node.input_indices
@@ -2949,8 +2881,6 @@ class SurrogateFeatureEngineer:
                     return float(np.mean((pred[train]-y[train])**2)), pred
 
                 best_mse, pred = projection(shift)
-                # One profiled training refinement with the same side of the pole.
-                # Exact initial shifts are retained unless training error decreases.
                 margin = min(abs(-shift-lo), abs(-shift-hi))
                 eps = min(0.25*margin, 0.02*(hi-lo))
                 if eps > 0 and report["readouts"] + 7 <= budget:
@@ -3063,8 +2993,6 @@ class SurrogateFeatureEngineer:
             limit = min(24, raw_cap // 6, len(raw_candidates) // 3) if unsaturated else min(40, raw_cap // 6)
             removed = self._pairwise_overlap_indices(raw_candidates, relevance, limit, structural_budget)
             kept = [(i, c) for i, c in indexed if i not in removed]
-            # Saturated runs retain V60's compact ordinals. A complete raw grid
-            # retains its original perturbation seed even after a neighbor is pruned.
             indexed = kept if unsaturated else enumerate(c for _, c in kept)
             overlap_report.update(raw_cap=raw_cap, before=len(raw_candidates), removed=len(removed),
                                   preserved_seed_indices=unsaturated)
@@ -3411,8 +3339,6 @@ class SurrogateFeatureEngineer:
                 for index, parent in enumerate(parents):
                     operator, exponent = operators[(step + index) % len(operators)]
                     orientations = (parent,)
-                    # exp(-z) is not an affine replay of exp(z). Nonintegral
-                    # powers can additionally change real support under z -> -z.
                     sign_sensitive = operator == "exp" or (
                         operator == "power" and not float(exponent).is_integer()
                     )
@@ -3426,8 +3352,6 @@ class SurrogateFeatureEngineer:
             if not self.config.enable_recursive_composition:
                 return
             operators = self._composition_operator_pool()
-            # Rotate partners and operators across the frontier so a short
-            # budget does not reserve all extensions for the first raw column.
             for level in range(len(raw_nodes) * len(operators)):
                 for index, parent in enumerate(parents):
                     atom = raw_nodes[(level + index) % len(raw_nodes)]
@@ -3506,7 +3430,6 @@ class SurrogateFeatureEngineer:
                 other = scope - part
                 if not part < scope or other not in by_scope or min(part) > min(other):
                     continue
-                # Shallow representatives preserve room for the outer operator.
                 pairs.append((lefts[0], by_scope[other][0]))
             pairs.sort(key=lambda pair: max(p.depth for p in pair))
             for step in range(len(binary)):
@@ -3570,8 +3493,6 @@ class SurrogateFeatureEngineer:
             for node in islice(prefixes, prefix_limit):
                 yield node, "moment_prefix"
 
-        # Give each available arity and associative root one continuation
-        # before the regular beam, keeping the original evidence ordering.
         first_round = {}
         for parent in pool:
             op = parent.operator
@@ -3610,9 +3531,6 @@ class SurrogateFeatureEngineer:
         """Test a single-coordinate readout on both existing holdouts."""
         if not budget or (self.dimension_spec_ and self.dimension_spec_.policy != "ignore"):
             return [], 0
-        # Reuse one fitted one-dimensional function on both holdouts. Averaging
-        # within equal-frequency bins prevents a single training point from
-        # defining the local response; tied bin centers are merged by weight.
         holdout = np.concatenate((construction, validation))
         bins = max(2, int(np.sqrt(len(train))))
         edges = np.linspace(0, len(train), min(bins, len(train)) + 1, dtype=int)
@@ -3643,7 +3561,6 @@ class SurrogateFeatureEngineer:
             covered_folds = set()
             cached_parents = {}
         else:
-            # Use the full-input baseline and original holdouts; only nomination is restricted.
             readout = reuse_context["readout"]
             baseline = reuse_context["baseline"]
             seen = reuse_context["seen"]
@@ -3715,8 +3632,6 @@ class SurrogateFeatureEngineer:
         if composition_budget:
             width = min(self.config.composition_beam_width, len(parents))
             ranked = sorted(parents, key=lambda entry: -entry[0])
-            # Keep a small, score-independent slice of the structural stream.
-            # Equally spaced entries span the stream without using validation.
             reserve = width // 4
             frontier = [node for _, node in ranked[:width - reserve]]
             if reserve:
@@ -3727,8 +3642,6 @@ class SurrogateFeatureEngineer:
             raw = [FeatureNode.variable(i) for i in columns]
             priority_limit = composition_budget // 8 if self.config.enable_recursive_composition else 0
             def extend_prefixes(inputs):
-                # The generator resumes after the original prefix and fold nominations.
-                # Only actual, depth-legal unseen candidates advance the shared counter.
                 end = charged + (priority_limit - charged) // 2
                 if charged >= end:
                     return
@@ -3769,8 +3682,6 @@ class SurrogateFeatureEngineer:
                             continue
                         seen.add(node.signature)
                         previous_count = len(proposals)
-                        # Keep the original signature and ordinal, but release the evaluation
-                        # only when the ordinary stream actually reaches a reserved tail slot.
                         if label == "ordinary" and charged >= ceiling - handoff:
                             funded_tail += 1
                         elif (can_fund_split and kind == "recursive_composition" and residual_funded < 128
@@ -3809,7 +3720,6 @@ class SurrogateFeatureEngineer:
 
     @staticmethod
     def _residual_split_min_budget(width, anchor_count):
-        # Background audit, all raw readouts and moments, one parent and one split.
         return 3 + 3*anchor_count + 5*width + 2
 
     def _residual_compact_split(self, X, y, train, folds, names, observed, budget, *, assembled=False):
@@ -4140,7 +4050,7 @@ class SurrogateFeatureEngineer:
         power = cfg.enable_power_composition and 2 in cfg.power_exponents
         for width in range(min(8, len(ordered)), 0, -1):
             size = width + width * int(square or power) + ("mul" in grammar) * width * (width - 1) // 2
-            if size + 22 <= limit:  # Background fit, three paths of four fits and three outputs.
+            if size + 22 <= limit:
                 break
         else:
             return
@@ -4289,7 +4199,6 @@ class SurrogateFeatureEngineer:
                     return (stage_room - sum(costs.values()) == 3 and bool(selected_signatures)
                             and any(p.node.signature not in selected_signatures for p in proposals))
 
-                # Keep room for the incumbent fit, factorization and one challenger.
                 discovery_room = stage_room - 3 if selected_signatures else stage_room
                 generate = partial(generate, reserve_slot=reserve_slot, discovery_room=discovery_room)
             for node in generate(X[train], y[train], context, budget, seen, costs):
@@ -4429,7 +4338,6 @@ class SurrogateFeatureEngineer:
     def _equal_response_ratio_nodes(self, X, y, context, budget, seen, costs, *, reserve_slot=None, discovery_room=None):
         """Learn sparse N/D from pairs of training rows with neighboring responses."""
         terms, design, centers, scales = context["paid"]
-        # Stable priority within a kind preserves the original training-variable ordering.
         order = sorted(range(len(terms)), key=lambda i: {"variable":0, "square":1, "power":1}.get(terms[i].operator,2))
         words = [terms[i] for i in order]
         D, centers, scales = design[:,order], centers[order], scales[order]
@@ -4470,7 +4378,6 @@ class SurrogateFeatureEngineer:
         if np.linalg.norm(residual)<.55*np.linalg.norm(y-y.mean()):
             views.reverse()
         max_steps = 6
-        # Allow one screen and a full numerical path per view, plus two terminal readouts.
         scheduling_room = budget if discovery_room is None else min(budget, discovery_room)
         defer = scheduling_room - sum(costs.values()) >= len(views) * (1 + max_steps) + 2
         paths = [[], []]
@@ -5023,7 +4930,6 @@ class SurrogateFeatureEngineer:
         if not pool:
             finish_nuisance_archive()
             return None
-        # The original engine shortlist is frozen; retain new accepted nodes in the archive only.
         self._archive_output_proposals(pool, seed)
         def rank(p):
             return -p.improvement_score, -p.validation_score, p.depth, p.node.signature
@@ -5199,7 +5105,7 @@ class SurrogateFeatureEngineer:
         partitions = (build, verify)
         sums = np.array([np.sum((y[ix] - np.mean(y[ix]))**2) for ix in partitions])
         if not np.all(sums > 0):
-            return  # Held-out R² is undefined for a constant target partition.
+            return
 
         scores = partial(self._cubic_scores, y=y, train=train, partitions=partitions, sums=sums)
         raw = np.max([scores(column) for column in X.T], axis=0)
@@ -5233,9 +5139,6 @@ class SurrogateFeatureEngineer:
             "structural_invariant",
             "structural_anti_invariant",
         }:
-            # Structural evidence is deliberately independent of incremental
-            # surrogate gain.  An intermediate such as r² may only become
-            # useful after an outer exp/polynomial is fitted.
             evidence = (
                 0.55 * proposal.structural_score
                 + 0.25 * proposal.validation_score
@@ -5245,9 +5148,6 @@ class SurrogateFeatureEngineer:
             evidence = 0.7 * proposal.construction_score + 0.3 * max(
                 proposal.improvement_score, 0.0
             )
-        # Preserve a useful outer composition when the structural archive is
-        # large: utility-backed recursive candidates rank ahead of structural
-        # coordinates that are retained mainly for future reduction.
         kind_priority = {
             "recursive_composition": 2.0,
             "unary_composition": 1.8,
@@ -5324,8 +5224,6 @@ class SurrogateFeatureEngineer:
         """Fit the surrogate and discover structural candidates."""
 
         self._validate_config(self.config)
-        # A fit is a fresh search. Do not expose diagnostics from a previous fit
-        # when the new configuration disables or skips those search branches.
         self._shallow_replacement = None
         self._closure_replacement = None
         self._ratio_replacement = None
@@ -5480,7 +5378,6 @@ class SurrogateFeatureEngineer:
                         compact["residual_split"] = receipt
                         if candidate is not None:
                             self._assembly_context["residual_split"] = candidate, seed
-                        # Preserve the original structural prefix before taking any extensions.
                         structural = min(structural, compact_budget-spent)
                         composition = min(composition, compact_budget-spent-structural)
                     context["seen"].update(p.node.signature for p in observed if p.node is not None)
@@ -5652,9 +5549,6 @@ class SurrogateFeatureEngineer:
         )
         support_hits = stored - len(pair_support) if pair_support is not None else 0
         del pair_support
-        # Structural reductions are generated before recursive composition so
-        # accepted intermediates (e.g. r²) can become inputs to an outer
-        # transform (e.g. sin(r²)).
         compositions = self._composition_candidates(
             values[construction],
             values,
@@ -5798,8 +5692,6 @@ class SurrogateFeatureEngineer:
 
     def _store_candidates(self, proposals, decompositions, names, seed):
         if len(proposals) > self.config.max_total_candidates:
-            # Keep the bounded archive deterministic while preferring accepted
-            # structural evidence and useful compositions over rejected noise.
             proposals = sorted(
                 proposals,
                 key=lambda proposal: (
@@ -5877,10 +5769,6 @@ class SurrogateFeatureEngineer:
             }
             for proposal in self.accepted_proposals_
         ]
-        # Keep a serializable structural graph alongside the replayable column
-        # list.  Downstream recursive planners can consume this without
-        # re-running the surrogate, while older callers continue to use the
-        # accepted proposal API unchanged.
         self.feature_graph_ = {
             "raw_nodes": [
                 {"index": index, "name": names[index]}

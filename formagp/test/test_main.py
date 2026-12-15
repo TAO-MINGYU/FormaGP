@@ -132,7 +132,6 @@ class TestPipeline(unittest.TestCase):
         type_parameter = " where T" if loss_key == "typed" else ""
         model = FormaGPRegressor(
             **self.default_test_kwargs,
-            # Turbo needs to work with unsafe operators:
             unary_operators=["sqrt"],
             procs=2,
             parallelism="multiprocessing",
@@ -158,7 +157,6 @@ class TestPipeline(unittest.TestCase):
         )
 
     def test_multiline_seval(self):
-        # The user should be able to run multiple things in a single seval call:
         num = jl.seval("""
             function my_new_objective(x)
                 x^2
@@ -194,7 +192,6 @@ class TestPipeline(unittest.TestCase):
         )
         model.fit(self.X, y)
 
-        # We should have that the model state is now a Float64 hof:
         test_state = model.raw_julia_state_
         self.assertTrue(jl.typeof(test_state[1]).parameters[1] == jl.Float64)
 
@@ -311,9 +308,7 @@ class TestPipeline(unittest.TestCase):
             verbosity=0,
             **self.default_test_kwargs,
             procs=0,
-            # Test custom operators with turbo:
             turbo=True,
-            # Test custom operators with constraints:
             nested_constraints={"square_op": {"square_op": 3}},
             constraints={"square_op": 10},
             early_stop_condition="stop_if(loss, complexity) = loss < 1e-4 && complexity == 3",
@@ -372,9 +367,7 @@ class TestPipeline(unittest.TestCase):
         w[w < 0.5] = 0.0
         w[w >= 0.5] = 1.0
 
-        # Double equation when weights are 0:
         y = (2 - w) * y
-        # Thus, formagp needs to use the weights to find the right equation!
 
         model = FormaGPRegressor(
             unary_operators=["sq(x) = x^2"],
@@ -387,7 +380,6 @@ class TestPipeline(unittest.TestCase):
         )
         model.fit(X.copy(), y, weights=w)
 
-        # These tests are flaky, so don't fail test:
         try:
             np.testing.assert_almost_equal(
                 model.predict(X.copy())[:, 0], X[:, 0] ** 2, decimal=3
@@ -445,13 +437,11 @@ class TestPipeline(unittest.TestCase):
             early_stop_condition=None,
         )
 
-        # We should have that the model state is now a Float32 hof:
         test_state = regressor.julia_state_
         self.assertTrue(
             jl.first(jl.typeof(jl.last(test_state)).parameters) == jl.Float32
         )
 
-        # This should exit almost immediately, and use the old equations
         regressor.fit(X, y)
 
         self.assertLessEqual(regressor.equations_.iloc[-1]["loss"], 1e-4)
@@ -463,7 +453,6 @@ class TestPipeline(unittest.TestCase):
         self.assertTrue(">>>>" in regressor.__repr__())
 
     def test_warm_start_set_at_init(self):
-        # Smoke test for bug where warm_start=True is set at init
         y = self.X[:, 0]
         regressor = FormaGPRegressor(warm_start=True, max_evals=10)
         regressor.fit(self.X, y)
@@ -482,8 +471,6 @@ class TestPipeline(unittest.TestCase):
             procs=0,
             early_stop_condition="stop_if(loss, complexity) = loss < 0.05 && complexity == 2",
         )
-        # We expect in this case that the "best"
-        # equation should be the right one:
         model.set_params(model_selection="best")
         model.set_params(temp_equation_file=False)
         model.fit(self.X, y, variable_names=["exec", "hash", "x3", "x4", "x5"])
@@ -538,7 +525,7 @@ class TestPipeline(unittest.TestCase):
         model = FormaGPRegressor(
             unary_operators=["cos"],
             select_k_features=3,
-            early_stop_condition=1e-4,  # Stop once most accurate equation is <1e-4 MSE
+            early_stop_condition=1e-4,
             maxsize=12,
             **self.default_test_kwargs,
         )
@@ -611,7 +598,6 @@ class TestPipeline(unittest.TestCase):
             np.testing.assert_allclose(y_truth, y_test)
 
     def test_load_model_simple(self):
-        # Test that we can simply load a model from its equation file.
         y = self.X[:, [0, 1]] ** 2
         model = FormaGPRegressor(
             unary_operators=["sq(x) = x^2"],
@@ -628,15 +614,12 @@ class TestPipeline(unittest.TestCase):
         model.set_params(run_id="1")
         model.fit(self.X, y)
 
-        # lambda functions are removed from the pickling, so we need
-        # to pass it during the loading:
         model2 = FormaGPRegressor.from_file(
             run_directory=rand_dir / "1", extra_sympy_mappings={"sq": lambda x: x**2}
         )
 
         np.testing.assert_allclose(model.predict(self.X), model2.predict(self.X))
 
-        # Try again, but using only the pickle file:
         for file_to_delete in [str(equation_file), str(equation_file) + ".bak"]:
             if os.path.exists(file_to_delete):
                 os.remove(file_to_delete)
@@ -658,7 +641,6 @@ class TestPipeline(unittest.TestCase):
     def test_template_expressions_and_custom_complexity(self):
         X = self.rstate.uniform(-1, 1, (100, 2))
 
-        # Ground truth: sin(x + y)
         y = np.sin(X[:, 0] + X[:, 1])
 
         model = FormaGPRegressor(
@@ -668,17 +650,15 @@ class TestPipeline(unittest.TestCase):
                 variable_names=["x", "y"],
             ),
             binary_operators=["+", "-", "*", "/"],
-            unary_operators=[],  # No sin operator!
+            unary_operators=[],
             maxsize=10,
             early_stop_condition="stop_if(loss, complexity) = loss < 1e-10 && complexity == 6",
-            # Custom complexity *function*:
             complexity_mapping="my_complexity(ex) = sum(t -> 2, get_tree(ex))",
             **self.default_test_kwargs,
         )
 
         model.fit(X, y)
 
-        # Test on out of domain data - this should still work due to sin template!
         X_test = self.rstate.uniform(2, 10, (25, 2))
         y_test = np.sin(X_test[:, 0] + X_test[:, 1])
         y_pred = model.predict(X_test)
@@ -686,17 +666,13 @@ class TestPipeline(unittest.TestCase):
         test_mse = np.mean((y_test - y_pred) ** 2)
         self.assertLess(test_mse, 1e-5)
 
-        # Check there is a row with complexity 6 and MSE < 1e-10
         df = model.equations_
         good_rows = df[(df.complexity == 6) & (df.loss < 1e-10)]
         self.assertGreater(len(good_rows), 0)
 
-        # Check there are NO rows with lower complexity and MSE < 1e-10
         simpler_good_rows = df[(df.complexity < 6) & (df.loss < 1e-10)]
         self.assertEqual(len(simpler_good_rows), 0)
 
-        # Make sure that a nice error is raised if we try to get the sympy expression:
-        # f"`expression_spec={self.expression_spec_}` does not support sympy export."
         with self.assertRaises(ValueError) as cm:
             model.sympy()
         self.assertRegex(
@@ -797,8 +773,6 @@ print(json.dumps({{
             pickle_path = Path(directory) / "template-model.pkl"
             with open(pickle_path, "wb") as f:
                 pkl.dump(model, f)
-            # Delete the run directory: the pickle alone must be enough to
-            # rebuild the Julia-backed equation columns.
             shutil.rmtree(Path(directory) / "template-pickle")
 
             code = f"""
@@ -828,10 +802,9 @@ print(json.dumps({{
 
     def test_template_expression_with_parameters_multiout(self):
         X_continuous = self.rstate.uniform(-1, 1, (100, 2))
-        category = self.rstate.randint(0, 3, 100)  # 3 classes
+        category = self.rstate.randint(0, 3, 100)
         X = np.hstack([X_continuous, category[:, None] + 1])
 
-        # Ground truth: p[class] * x1^2 + x2 where p = [0.5, 1.0, 2.0]
         true_p = [0.5, 1.0, 2.0]
         y_1 = np.array(
             [true_p[c] * x1**2 + x2 for x1, x2, c in zip(X[:, 0], X[:, 1], category)]
@@ -855,7 +828,6 @@ print(json.dumps({{
 
         model.fit(X, y)
 
-        # Test on new data
         X_continuous_test = self.rstate.uniform(-1, 1, (25, 2))
         category_test = self.rstate.randint(0, 3, 25)
         X_test = np.hstack([X_continuous_test, category_test[:, None] + 1])
@@ -899,7 +871,6 @@ print(json.dumps({{
                 )
                 model.fit(self.X, y)
                 logger = model.logger_
-                # Should restart from same logger if warm_start is True
                 model.fit(self.X, y)
                 logger2 = model.logger_
 
@@ -908,7 +879,6 @@ print(json.dumps({{
                 else:
                     self.assertNotEqual(logger, logger2)
 
-                # Verify log directory exists and contains TensorBoard files
                 log_dir = Path(tmpdir)
                 assert log_dir.exists()
                 files = list(log_dir.glob("events.out.tfevents.*"))
@@ -921,14 +891,12 @@ print(json.dumps({{
                 self.assertIn("search/data/summaries/pareto_volume", scalars)
                 self.assertIn("search/data/summaries/min_loss", scalars)
 
-                # Check that we have multiple events for each summary
                 pareto_events = event_acc.Scalars("search/data/summaries/pareto_volume")
                 min_loss_events = event_acc.Scalars("search/data/summaries/min_loss")
 
                 self.assertGreater(len(pareto_events), 0)
                 self.assertGreater(len(min_loss_events), 0)
 
-                # Verify model still works as expected
                 self.assertLessEqual(model.get_best()["loss"], 1e-4)
 
     def test_negative_losses(self):
@@ -992,7 +960,6 @@ class TestGuesses(unittest.TestCase):
             **self.default_test_kwargs,
         )
         model.fit(X, y)
-        # Check that the exact guess is in the hall of fame
         self.assertTrue(any(model.equations_["loss"] < 1e-10))
 
     def test_custom_variable_names_guesses(self):
@@ -1004,7 +971,6 @@ class TestGuesses(unittest.TestCase):
             **self.default_test_kwargs,
         )
         model.fit(X, y, variable_names=["feature1", "feature2"])
-        # Check that the exact guess is in the hall of fame
         self.assertTrue(any(model.equations_["loss"] < 1e-10))
 
     def test_multi_output_guesses(self):
@@ -1016,7 +982,6 @@ class TestGuesses(unittest.TestCase):
             **self.default_test_kwargs,
         )
         model.fit(X, Y)
-        # Check both outputs have good fits
         for i, eqs_df in enumerate(model.equations_):
             self.assertTrue(any(eqs_df["loss"] < 1e-10))
 
@@ -1032,7 +997,6 @@ class TestGuesses(unittest.TestCase):
             **self.default_test_kwargs,
         )
         model.fit(X, y)
-        # Check that a good fit was found
         self.assertTrue(any(model.equations_["loss"] < 1e-10))
 
     def test_multi_output_template_expression_guesses(self):
@@ -1050,7 +1014,6 @@ class TestGuesses(unittest.TestCase):
             **self.default_test_kwargs,
         )
         model.fit(X, Y)
-        # Check both outputs have good fits
         for i, eqs_df in enumerate(model.equations_):
             self.assertTrue(any(eqs_df["loss"] < 1e-10))
 
@@ -1103,45 +1066,38 @@ class TestGuesses(unittest.TestCase):
         self.assertTrue(any(model.equations_["loss"] < 1e-10))
 
     def test_guesses_use_zero_based_indexing(self):
-        # Test that guesses use 0-based indexing (x0, x1, x2)
-        # not 1-based (x1, x2, x3)
         X = self.rstate.randn(100, 3)
-        y = X[:, 0] * X[:, 1] + X[:, 2]  # True function
+        y = X[:, 0] * X[:, 1] + X[:, 2]
 
-        # Test with correct guess (should have near-zero loss)
         model_correct = FormaGPRegressor(
             binary_operators=["+", "*"],
-            guesses=["x0 * x1 + x2"],  # Correct 0-based indexing
+            guesses=["x0 * x1 + x2"],
             **self.default_test_kwargs,
         )
         model_correct.fit(X, y)
         self.assertLess(model_correct.equations_.iloc[-1]["loss"], 1e-10)
 
-        # Test with wrong guess (off-by-one indexing, should have high loss)
         model_wrong = FormaGPRegressor(
             binary_operators=["+", "*"],
-            guesses=["x1 * x2 + x0"],  # Wrong columns if 0-indexed
+            guesses=["x1 * x2 + x0"],
             **self.default_test_kwargs,
         )
         model_wrong.fit(X, y)
         self.assertGreater(model_wrong.equations_.iloc[-1]["loss"], 1.0)
 
     def test_unary_operators_in_guesses(self):
-        # Test that unary operators (like log) can be used in guesses
-        X = np.abs(self.rstate.randn(100, 2)) + 1  # Ensure positive for log
+        X = np.abs(self.rstate.randn(100, 2)) + 1
         y = np.log(X[:, 0]) + 2.5 * X[:, 1]
 
-        # Test that log operator is parsed and used correctly
         model = FormaGPRegressor(
             binary_operators=["+", "*"],
             unary_operators=["log"],
-            guesses=["log(x0) + 1.0 * x1"],  # Uses log operator (wrong constant)
-            niterations=0,  # MUST use 0 to test the guess itself
+            guesses=["log(x0) + 1.0 * x1"],
+            niterations=0,
             progress=False,
             temp_equation_file=False,
         )
         model.fit(X, y)
-        # With niterations=0, constants still get optimized, so loss should be near-zero
         self.assertLess(model.equations_.iloc[-1]["loss"], 1e-10)
         self.assertIn("log", str(model.equations_.iloc[-1]["sympy_format"]))
 
@@ -1174,9 +1130,7 @@ def manually_create_model(equations, feature_names=None):
     model.run_id_ = run_id
     os.makedirs(Path(output_directory) / run_id, exist_ok=True)
 
-    # Set up internal parameters as if it had been fitted:
     if isinstance(equations, list):
-        # Multi-output.
         model.nout_ = len(equations)
         model.selection_mask_ = None
         model.feature_names_in_ = np.array(feature_names, dtype=object)
@@ -1294,8 +1248,6 @@ class TestMiscellaneous(unittest.TestCase):
             _maybe_create_inline_operators({1: ["identity(1)"]}, None, False)
 
     def test_variable_names_must_match_feature_count(self):
-        # sklearn's own length check fires first during `fit`; exercise the
-        # backstop in `_check_assertions` directly.
         from formagp.sr import _check_assertions
 
         X = np.random.randn(10, 2)
@@ -1341,11 +1293,9 @@ class TestMiscellaneous(unittest.TestCase):
 
         self.assertEqual(original_result, unpickled_result)
 
-        # Check that the same operator mapping was used (1/x for inv)
-        self.assertEqual(original_result, 0.5 + 3.0)  # 1/2 + 3 = 3.5
+        self.assertEqual(original_result, 0.5 + 3.0)
 
     def test_predict_replaces_spaces_in_dataframe_columns(self):
-        # Regression for #690.
         model = FormaGPRegressor(
             niterations=1,
             populations=1,
@@ -1509,18 +1459,16 @@ class TestMiscellaneous(unittest.TestCase):
             verbosity=0,
             progress=False,
             random_state=0,
-            deterministic=True,  # Deterministic as tests require this.
+            deterministic=True,
             parallelism="serial",
             warm_start=False,
             temp_equation_file=True,
-        )  # Return early.
+        )
 
         exception_messages = []
         for _, check in estimator_checks_generator(model):
             if check.func.__name__ in {
-                # We can use complex data, so avoid this check
                 "check_complex_data",
-                # We handle kwargs manually, so skip this check
                 "check_do_not_raise_errors_in_init_or_set_params",
                 "check_n_features_in_after_fitting",
             }:
@@ -1532,14 +1480,12 @@ class TestMiscellaneous(unittest.TestCase):
                 print("Passed", check.func.__name__)
             except unittest.SkipTest as exc:
                 print("Skipped", check.func.__name__, "with:", exc)
-            except Exception:  # noqa: BLE001 - estimator checks intentionally capture all failures
+            except Exception:  # noqa: BLE001
                 error_message = str(traceback.format_exc())
                 exception_messages.append(
                     f"{check.func.__name__}:\n" + error_message + "\n"
                 )
                 print("Failed", check.func.__name__, "with:")
-                # Add a leading tab to error message, which
-                # might be multi-line:
                 print("\n".join([(" " * 4) + row for row in error_message.split("\n")]))
         self.assertEqual(len(exception_messages), 0)
 
@@ -1562,7 +1508,7 @@ class TestMiscellaneous(unittest.TestCase):
         fake_stdout = type(
             "FakeStdout", (), {"write": lambda self, *_args, **_kwargs: None}
         )()
-        fake_stdout.__dir__ = lambda: ["write"]  # Ensure "buffer" is absent
+        fake_stdout.__dir__ = lambda: ["write"]
 
         with mock.patch("formagp.sr.sys.stdout", fake_stdout), warnings.catch_warnings(
             record=True
@@ -1691,8 +1637,6 @@ class TestMiscellaneous(unittest.TestCase):
         if not param_groupings_file.exists():
             return
 
-        # Read the file, discarding lines ending in ":",
-        # and removing leading "\s*-\s*":
         params = []
         with open(param_groupings_file, "r") as f:
             for line in f:
@@ -1788,7 +1732,6 @@ class TestHelpMessages(unittest.TestCase):
         """
         with self.assertWarns(FutureWarning):
             model = FormaGPRegressor(fractionReplaced=0.2)
-        # This is a deprecated parameter, so we should get a warning.
 
         self.assertEqual(model.fraction_replaced, 0.2)
 
@@ -1820,7 +1763,6 @@ class TestHelpMessages(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmpdir:
             run_dir = Path(tmpdir) / "run"
             run_dir.mkdir()
-            # Minimal hall_of_fame.csv to satisfy the existence check
             (run_dir / "hall_of_fame.csv").write_text("complexity,loss,equation\n")
 
             with self.assertRaises(ValueError) as cm:
@@ -1937,14 +1879,12 @@ class TestHelpMessages(unittest.TestCase):
         self.assertIn("`ncycles_per_iteration`, ", str(cm.exception))
         self.assertIn("`niterations`", str(cm.exception))
 
-        # Farther matches (this might need to be changed)
         with self.assertRaises(TypeError) as cm:
             FormaGPRegressor(nary_operators=["+", "-"])
 
         self.assertIn("`unary_operators`, `binary_operators`", str(cm.exception))
 
     def test_issue_666(self):
-        # Try the equivalent of `from formagp import *`
         formagp_module = importlib.import_module("formagp")
         names_to_import = formagp_module.__all__
 
@@ -2153,8 +2093,6 @@ class TestDimensionalConstraints(unittest.TestCase):
         self.X = self.rstate.randn(100, 5)
 
     def test_dimensional_constraints(self):
-        # The cosine argument must be dimensionless. Each target retains the
-        # length dimension of its own amplitude feature.
         y = self.X[:, [0, 1]] * np.cos(self.X[:, [2]])
         model = FormaGPRegressor(
             binary_operators=[
@@ -2183,7 +2121,6 @@ class TestDimensionalConstraints(unittest.TestCase):
             y_dimensions=[length, length],
         )
 
-        # The best expression should have complexity larger than just 2:
         for i in range(2):
             self.assertGreater(model.get_best()[i]["complexity"], 2)
             self.assertLess(model.get_best()[i]["loss"], 1e-6)
@@ -2253,8 +2190,6 @@ class TestDimensionalConstraints(unittest.TestCase):
             early_stop_condition="(l, c) -> l < 1e-6 && c == 3",
             progress=False,
             model_selection="accuracy",
-            # Dimension metadata is enforced only by the explicit theoretical
-            # formula policy; empirical mode intentionally skips hard screening.
             formula_type="theoretical",
             niterations=DEFAULT_NITERATIONS * 2,
             populations=DEFAULT_POPULATIONS * 2,
@@ -2288,13 +2223,11 @@ class TestDimensionalConstraints(unittest.TestCase):
             or model.equations_.iloc[0].loss > 1e-6
         )
 
-        # With pkl file:
         run_directory = str(Path(output_dir) / run_id)
         model2 = FormaGPRegressor.from_file(run_directory=run_directory)
         best2 = model2.get_best()
         self.assertIn("x0", best2["equation"])
 
-        # From csv file alone (we need to delete pkl file:)
         os.remove(Path(run_directory) / "checkpoint.pkl")
         model3 = FormaGPRegressor.from_file(
             run_directory=run_directory,
@@ -2304,8 +2237,6 @@ class TestDimensionalConstraints(unittest.TestCase):
         best3 = model3.get_best()
         self.assertIn("x0", best3["equation"])
 
-        # A formula-policy change invalidates warm-start compatibility, so use
-        # a fresh empirical fit when no dimension metadata is supplied.
         model.formula_type = "empirical"
         model.warm_start = False
         model.early_stop_condition = "(l, c) -> l < 1e-6 && c == 1"

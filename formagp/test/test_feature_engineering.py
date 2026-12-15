@@ -83,7 +83,6 @@ def test_feature_node_complexity_matches_formagpcore_recursive_mapping():
         ),
     )
 
-    # 5 (+) + 2 (x0) + 6 (*) + 4 (constant) + 3 (x1).
     assert node.ast_complexity(spec) == 20.0
 
 
@@ -169,7 +168,6 @@ def test_extended_helper_depth_and_hypot_complexity_match_expanded_ast():
 
     assert hypot.depth == 3
     assert log_ratio.depth == 3
-    # sqrt((x0)^2 + (x1)^2): sqrt + add + two powers/constants + x0 + x1.
     assert hypot.ast_complexity(spec) == 53.0
 
 
@@ -430,8 +428,6 @@ def test_moment_extension_joins_inputs_with_zero_linear_marginals():
     raw = [FeatureNode.variable(i) for i in range(4)]
     noise_parent = FeatureNode("mul", (raw[0], raw[3]))
     signal_parent = FeatureNode("mul", (raw[0], raw[1]))
-    # The construction means tie; the moment lane must still prefer the
-    # signal support and bridge to the remaining active input.
     first, relation = next(engineer._moment_extensions([(0., noise_parent), (0., signal_parent)], X, y))
     assert relation == "moment_fold"
     np.testing.assert_array_equal(first.evaluate(X), y)
@@ -688,7 +684,7 @@ def test_quadratic_axes_recover_two_cross_terms_within_budget():
         candidate_unary_operators=("square",), enable_unary_composition=True,
     ))
     counts = dict(terms=0, background_fits=0, omp_fits=0, terminal_attempts=0)
-    limit = 36  # Four variables, four squares, six products, and at most 22 fits/requests.
+    limit = 36
     nodes = list(engine._quadratic_axes(train, target(train), [0, 1, 2, 3], limit, set(), counts))
     assert counts["terms"] == 14 and counts["background_fits"] == 1
     assert counts["omp_fits"] > 0 and counts["terminal_attempts"] == len(nodes) > 0
@@ -711,7 +707,7 @@ def test_sliced_indices_reuse_paid_words_and_respect_transfer():
     list(engine._quadratic_axes(X, y, list(range(4)), 48, seen, counts, context))
     costs = dict(terms=0, slice_fits=0, direction_fits=0, terminal_attempts=0)
     nodes = list(engine._sliced_index_nodes(X, y, context, 64, set(), costs))
-    assert costs["terms"] == 4  # All linear/quadratic words were already paid.
+    assert costs["terms"] == 4
     assert 0 < len(nodes) == costs["terminal_attempts"] and sum(costs.values()) <= 64
     assert any(abs(np.corrcoef(node.evaluate(X), y)[0,1]) > .999999 for node in nodes)
 
@@ -758,7 +754,6 @@ def test_equal_response_ratio_preserves_small_budget_and_reaches_second_view():
     assert both[0].signature == small[0].signature
     assert both[1].operator == "div" and both[1].input_indices == (0, 7)
     assert both[1].depth == 3
-    # Three units for a possible handoff leave only 15 for scheduling at stage room 18.
     legacy, legacy_cost = proposals(18, discovery_room=18-3)
     assert [n.signature for n in legacy[:len(small)]] == [n.signature for n in small]
     assert legacy_cost != proposals(18)[1]
@@ -982,7 +977,7 @@ def test_actual_ordinary_tail_pays_for_post_discovery_handoff(monkeypatch):
     assert original["moment"] == actual["moment"]
     assert actual["ordinary"]["funded_tail"] == 4
     binary = actual["ordinary"]["residual_funded"]
-    assert binary == 0  # This short ordinary stream cannot fund a late split.
+    assert binary == 0
     assert original["ordinary"]["attempted"] - actual["ordinary"]["attempted"] == 4 + binary
     e.report_ = dict(observed_extension_counts=actual, projected_surrogate={},
                      candidate_budgets={"structural": 857}, observed_shifted_ratio={"readouts": 0},
@@ -1125,7 +1120,6 @@ def test_polynomial_equivalence_and_source_dependent_acceptance():
     prior = FeatureProposal("mul", 0, 1, "prior", "prior", 0., 0., 1., False,
                             node=lhs, construction_score=.9, validation_score=.9,
                             rejection_reason="insufficient_composition_gain")
-    # A different pair of parents may clear the improvement gate.
     assert engine._polynomial_evidence(prior) is None
     assert engine._polynomial_evidence(replace(prior, construction_score=0.)) == "below_score"
     assert engine._polynomial_evidence(replace(prior, construction_score=0., support_fraction=.8)) is None
@@ -1368,7 +1362,7 @@ def test_compact_search_keeps_original_indices_seen_and_full_raw_floor(monkeypat
     X = rng.uniform(-1., 1., (540, 10))
     active = (1, 4, 6, 9)
     y = X[:, 1] * X[:, 9]
-    X[:, 2] = y  # Excluded from nomination but present in the raw baseline.
+    X[:, 2] = y
     train, build, verify = np.split(np.arange(len(y)), [340, 440])
     names = [f"x{i}" for i in range(X.shape[1])]
     engine = SurrogateFeatureEngineer()
@@ -1766,7 +1760,6 @@ def test_dimension_propagation_tolerates_fractional_cancellation():
             FeatureNode("power", (FeatureNode.variable(0),), value=0.3),
         ),
     )
-    # 0.1 + 0.2 - 0.3 cancels to a dimensionless result within tolerance.
     composed = FeatureNode(
         "div",
         (
@@ -2155,8 +2148,6 @@ def test_flat_surrogate_is_not_gradient_structure_evidence():
 
 
 def test_structural_radial_coordinate_reaches_outer_composition(monkeypatch):
-    # An exact surrogate isolates candidate routing, not surrogate learning or
-    # a benchmark recovery claim. Test replay uses independently sampled data.
     class RadialSurrogate:
         def fit(self, X, y):
             return self
@@ -2874,7 +2865,6 @@ def test_relative_nonlinear_background_replays_selected_weak_product():
 
 
 def test_paid_variance_partner_uses_last_nine_units_and_replays_in_open_slot(monkeypatch):
-    # Keep the original nine-unit balance by making the optional binary donation ineligible.
     monkeypatch.setattr(SurrogateFeatureEngineer, "_residual_split_min_budget",
                         staticmethod(lambda width, anchor_count: 129))
     seed = 48131

@@ -15,7 +15,6 @@ class PreciseLatexPrinter(LatexPrinter):
         self.prec = prec
 
     def _print_Float(self, expr):
-        # Reduce precision of float:
         reduced_float = sympy.Float(expr, self.prec)
         return super()._print_Float(reduced_float)
 

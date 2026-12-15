@@ -31,8 +31,6 @@ def _starts(z, raw, basis, target, train, operators, groups, names, grouped):
             dots=(residual[:,None]*H).T@G
             norms=(H*H).T@(G*G)
             score_cols=dots*dots/np.maximum(energy*norms,1e-100)
-            # A dispersed amplitude can have weak marginal correlation with
-            # every individual column. Combine its leading contributions.
             score=np.sort(score_cols,axis=0)[-min(4,H.shape[1]):].sum(axis=0)
             for i in np.argsort(-score,kind="stable")[:12]:
                 D=G[:,i,None]*H
@@ -56,8 +54,6 @@ def _starts(z, raw, basis, target, train, operators, groups, names, grouped):
             second=next((s for s in keep[1:] if grouped and s[-1] and s[-1]!=first[-1]),None)
             if second is None and len(keep)>1:
                 second=keep[1]
-            # Allow one unconstrained direction refit per operation; the other
-            # only adjusts features already nominated by the training screen.
             ranked.append((op,second if second is not None else first,True))
     return ranked
 
@@ -133,7 +129,7 @@ def _formula(fit,op,cols,atoms,center,scale,y_std):
         return intercept,[snap(v) for v in coeff]
     a0,aw=linear(amp)
     if np.count_nonzero(aw)<2:
-        return None  # V7 specifically tests multi-column amplitudes.
+        return None
     terms=[a.text for a in atoms]
     atext=_linear(a0,terms,aw)
     b0,bw=linear(bg)
@@ -179,9 +175,6 @@ def plan_profile_amplitude_guesses(X,y,feature_names,*,groups,unary_operators,
         z,center,scale=_center_columns(np.column_stack([a.values for a in atoms]),left)
         B=np.column_stack((np.ones(len(x)),z))
         starts=_starts(z,raw,B,y,left,operators,groups,[a.text for a in atoms],grouped)
-        # Try a freely fitted affine amplitude first. A full quadratic
-        # amplitude can absorb a small shift of a Gaussian and obscure a
-        # shorter exact expression despite predictions at machine precision.
         trials=[(start,False) for start in starts]
         if len(atoms)>len(raw):
             trials.extend((start,True) for start in starts)
@@ -191,8 +184,6 @@ def plan_profile_amplitude_guesses(X,y,feature_names,*,groups,unary_operators,
             report["amplitude_supports"]+=1
             cols=raw if allow_extra else [raw[i] for i in active]
             init=direction if allow_extra else direction[list(active)]
-            # Use all linear amplitude terms. Select the most supported
-            # interaction columns when the full quadratic block is wide.
             acols=list(range(B.shape[1])) if quadratic else [0,*[i+1 for i in raw]]
             if len(acols)>18:
                 g=_activation(z[left][:,cols]@init+phase,op)[0]

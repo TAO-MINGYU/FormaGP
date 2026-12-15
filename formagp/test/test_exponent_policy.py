@@ -103,7 +103,6 @@ def test_numpy_torch_jax_export_domains_and_frozen_exponents(precision):
     policy = build_exponent_policy(
         "rational", None, None, operators={2: ["^"]}, precision=precision
     )
-    # The reciprocal of an undefined intermediate power must stay undefined.
     equations = pd.DataFrame({"equation": ["1.7*x0^(1/3)+0.4", "1/(x0^(-1))"]})
     exports = add_export_formats(
         equations,

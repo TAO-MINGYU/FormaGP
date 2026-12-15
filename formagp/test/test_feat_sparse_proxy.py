@@ -201,8 +201,6 @@ def test_complete_three_feature_search_uses_cached_sparse_residuals(seed, monkey
     work = engine.report_["proxy_work"]
     assert work["residual_cache_hits"] > 0 and work["residual_cache_misses"] == 0
     grouped = work.get("preferred_group_work", {})
-    # Generated bundles add at most one bounded alternative per proxy call;
-    # keep the original greedy-prefix limit separately accountable.
     assert work["small_affine_solves"]-grouped.get("successful_solves", 0) <= 3 * (engine.report_["evaluations"] + 1)
     assert grouped.get("attempts", 0) <= work["proxy_calls"]
     assert grouped.get("successful_solves", 0)+grouped.get("failed_solves", 0) == grouped.get("attempts", 0)

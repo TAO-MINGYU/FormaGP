@@ -42,7 +42,6 @@ def discover_modulated_curve(TX, ty, CX, cy, *, budget=512, max_basis=24,
         raise ValueError("incompatible projection input shapes")
     n = TX.shape[1]
     basis_count = n*(n-1)//2+n+1
-    # Check the quadratic bound before allocating any pair list or matrices.
     if budget < 3 or basis_count > max_basis or len(TX) <= n+basis_count+2:
         return [], dict(report, reason="disabled_or_insufficient_basis_budget_or_rows")
     if not all(np.isfinite(x).all() for x in (TX,CX,ty,cy)):
@@ -109,9 +108,6 @@ def discover_modulated_curve(TX, ty, CX, cy, *, budget=512, max_basis=24,
                 construction_mse = float(np.mean((B@beta-yc)**2))
                 report["linear_rhs_targets"] = report.get("linear_rhs_targets",0)+1
             else:
-                # One factorization jointly solves the target and all candidate
-                # modulation projections. Each alternative adds only one raw
-                # modulator, keeping unrelated derivative columns out of its fit.
                 m = modulation_T.mean(0)
                 z = modulation_T.std(0)
                 z = np.where(z>0,z,1.)
@@ -143,7 +139,6 @@ def discover_modulated_curve(TX, ty, CX, cy, *, budget=512, max_basis=24,
                 raise FloatingPointError("nonfinite projected errors")
             alternatives = []
             if spec is not None and spec[0] == "reciprocal":
-                # Reuse existing conditional projections; no extra dense solve.
                 for j in np.argsort(errors, kind="stable"):
                     if len(alternatives) >= 2:
                         break
@@ -210,7 +205,6 @@ def discover_modulated_curve(TX, ty, CX, cy, *, budget=512, max_basis=24,
             group = [f for f in fits if f["spec"] is not None and f["include_pairs"] == include_pairs and f["spec"][0] == family]
             if group:
                 candidates.append(min(group,key=lambda f:f["train_mse"]))
-    # Preserve each original candidate and at most two train-ranked alternatives.
     expanded = []
     for fit in candidates:
         expanded.append(fit)

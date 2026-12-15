@@ -365,12 +365,9 @@ def _process_constraints(
         for op in op_list:
             if op not in constraints:
                 if arity == 1:
-                    # Unary operators get complexity -1
                     constraints[op] = -1
                 else:
-                    # Multi-arity operators (arity >= 2)
                     if op in ["^", "pow"] and not constant_exponents:
-                        # Warn user that they should set up constraints
                         warnings.warn(
                             "You are using the `^` operator, but have not set up `constraints` for it. "
                             "This may lead to overly complex expressions. "
@@ -379,13 +376,10 @@ def _process_constraints(
                             "a constant or variable (1). "
                             "For more tips, please see https://ai.damtp.cam.ac.uk/pysr/tuning/"
                         )
-                    # Create default constraint tuple with -1 for each argument
                     constraints[op] = tuple([-1] * arity)
 
-            # Apply arity-specific validation for existing constraints
             if isinstance(constraints[op], tuple):
                 constraint_tuple = cast(tuple[int, ...], constraints[op])
-                # Validate that constraint tuple length matches operator arity
                 if len(constraint_tuple) != arity:
                     raise ValueError(
                         f"Operator '{op}' has arity {arity} but constraint tuple has "
@@ -400,7 +394,6 @@ def _process_constraints(
                                 "due to simplification strategies."
                             )
                     elif op in ["mult", "*"]:
-                        # Make sure the complex expression is in the left side.
                         if constraint_tuple[0] == -1:
                             continue
                         if (
@@ -547,7 +540,6 @@ def _validate_custom_objective(custom_objective) -> None:
     methods = jl.collect(jl.methods(custom_objective))
 
     def _accepts_npos(m, npos: int) -> bool:
-        # nargs counts the function itself and, for varargs, the trailing tuple.
         required_npos = int(m.nargs) - 1 - int(bool(m.isva))
         if bool(m.isva):
             return required_npos <= npos
@@ -584,25 +576,22 @@ def _align_legacy_loss_options(old_options, new_options):
 
 
 def _validate_export_mappings(extra_jax_mappings, extra_torch_mappings):
-    # It is expected extra_jax/torch_mappings will be updated after fit.
-    # Thus, validation is performed here instead of in _validate_init_params
     if extra_jax_mappings is not None:
         for value in extra_jax_mappings.values():
             if not isinstance(value, str):
-                raise ValueError(  # noqa: TRY004 - preserve public validation API
+                raise ValueError(  # noqa: TRY004
                     "extra_jax_mappings must have keys that are strings! "
                     "e.g., {sympy.sqrt: 'jnp.sqrt'}."
                 )
     if extra_torch_mappings is not None:
         for value in extra_torch_mappings.values():
             if not callable(value):
-                raise ValueError(  # noqa: TRY004 - preserve public validation API
+                raise ValueError(  # noqa: TRY004
                     "extra_torch_mappings must be callable functions! "
                     "e.g., {sympy.sqrt: torch.sqrt}."
                 )
 
 
-# Class validation constants
 VALID_OPTIMIZER_ALGORITHMS = ["BFGS", "NelderMead", "LinearBFGS", "LeastSquaresBFGS", "FrontierLeastSquaresBFGS"]
 
 _WARM_START_MUTABLE_STATE = (
@@ -658,8 +647,6 @@ def _rollback_failed_warm_start(
             return fit_method(self, *args, **kwargs)
         except BaseException:
             if previous_state is not None:
-                # Keep unchanged byte streams owned by the fitted model. If a
-                # failing operation mutated one in place, restore its snapshot.
                 for name, original in previous_streams.items():
                     if np.array_equal(original, previous_state[name]):
                         previous_state[name] = original
@@ -711,9 +698,17 @@ class FormaGPRegressor(MultiOutputMixin, RegressorMixin, BaseEstimator):
         Score is defined as the negated derivative of the log-loss with
         respect to complexity - if an expression has a much better
         loss at a slightly higher complexity, it is preferred.
-        `'best'` selects the candidate model with the highest score
-        among expressions with a loss better than at least 1.5x the
-        most accurate model.
+        `'best'` considers candidates within 1.5 times the lowest loss.
+        For ordinary unweighted squared error, the Core balances log loss
+        against complexity. With at least 64 observations, it also estimates
+        variation in the residual scale and the influence of individual
+        training rows on fitted constants. For 64 to 2,048 observations,
+        a bounded robust refit may update constants in the chosen equation.
+        Its loss is recomputed on the original unweighted observations.
+        The search archive, its CSV and the minimum loss member are retained.
+        Use the fitted estimator or its pickle to replay this choice.
+        Numerical zeros, custom losses, and tables without training metadata
+        retain the highest-score rule within that range.
         `'simplicity'` selects the lowest-complexity candidate whose native
         training loss is within `model_selection_loss_tolerance` of the best
         finite loss. Ties prefer lower loss, then existing row order. This also
@@ -1843,8 +1838,6 @@ class FormaGPRegressor(MultiOutputMixin, RegressorMixin, BaseEstimator):
         validate_select_k_features(select_k_features)
         validate_feature_sampling(feature_sampling)
         self.feature_sampling = feature_sampling
-        # Hyperparameters
-        # - Model search parameters
         self.model_selection = model_selection
         validate_loss_tolerance(model_selection_loss_tolerance)
         self.model_selection_loss_tolerance = model_selection_loss_tolerance
@@ -1858,7 +1851,6 @@ class FormaGPRegressor(MultiOutputMixin, RegressorMixin, BaseEstimator):
         validate_profile_features(profiles, afe_enabled=auto_feature_engineering)
         self.population_size = population_size
         self.ncycles_per_iteration = ncycles_per_iteration
-        # - Equation Constraints
         self.maxsize = maxsize
         self.maxdepth = maxdepth
         self.exponent_mode = exponent_mode
@@ -1868,11 +1860,9 @@ class FormaGPRegressor(MultiOutputMixin, RegressorMixin, BaseEstimator):
         self.nested_constraints = nested_constraints
         self.warmup_maxsize_by = warmup_maxsize_by
         self.should_simplify = should_simplify
-        # - Early exit conditions:
         self.max_evals = max_evals
         self.timeout_in_seconds = timeout_in_seconds
         self.early_stop_condition = early_stop_condition
-        # - Loss parameters
         self.loss_function = loss_function
         self.loss_scale = loss_scale
         self.loss_preset = loss_preset
@@ -1931,8 +1921,6 @@ class FormaGPRegressor(MultiOutputMixin, RegressorMixin, BaseEstimator):
         self.adaptive_parsimony_scaling = adaptive_parsimony_scaling
         self.alpha = alpha
         self.annealing = annealing
-        # - Evolutionary search parameters
-        # -- Mutation parameters
         self.weight_add_node = weight_add_node
         self.weight_insert_node = weight_insert_node
         self.weight_delete_node = weight_delete_node
@@ -1954,7 +1942,6 @@ class FormaGPRegressor(MultiOutputMixin, RegressorMixin, BaseEstimator):
         self.weight_semantic_crossover = weight_semantic_crossover
         self.crossover_probability = crossover_probability
         self.skip_mutation_failures = skip_mutation_failures
-        # -- Migration parameters
         self.migration = migration
         self.hof_migration = hof_migration
         if migration_policy not in {"best_only", "best_plus_novelty"}:
@@ -1980,8 +1967,6 @@ class FormaGPRegressor(MultiOutputMixin, RegressorMixin, BaseEstimator):
         self.rnn_gpsr_population_size = rnn_gpsr_population_size
         self.rnn_gpsr_niterations = rnn_gpsr_niterations
         self.rnn_gpsr_ncycles_per_iteration = rnn_gpsr_ncycles_per_iteration
-        # Preserve constructor inputs for sklearn; resolve the legacy alias and
-        # default budget only when the effective search settings are needed.
         self.rnn_gpsr_cycles = rnn_gpsr_cycles
         self._effective_rnn_gpsr_ncycles_per_iteration()
         self.rnn_hidden_size = rnn_hidden_size
@@ -2009,7 +1994,6 @@ class FormaGPRegressor(MultiOutputMixin, RegressorMixin, BaseEstimator):
         self.rnn_gpsr_quality_gate = rnn_gpsr_quality_gate
         self.rnn_gpsr_maxsize = rnn_gpsr_maxsize
         self.topn = topn
-        # -- Constants parameters
         self.should_optimize_constants = should_optimize_constants
         self.child_refinement = child_refinement
         self.optimizer_algorithm = optimizer_algorithm
@@ -2019,14 +2003,12 @@ class FormaGPRegressor(MultiOutputMixin, RegressorMixin, BaseEstimator):
         self.optimizer_iterations = optimizer_iterations
         self.perturbation_factor = perturbation_factor
         self.probability_negate_constant = probability_negate_constant
-        # -- Selection parameters
         self.tournament_selection_n = tournament_selection_n
         self.tournament_selection_p = tournament_selection_p
         self.parent_selection = parent_selection
         self.epsilon = epsilon
         self.epsilon_mode = epsilon_mode
         self.survival_strategy = survival_strategy
-        # -- Performance parameters
         self.parallelism = parallelism
         self.procs = procs
         self.cluster_manager = cluster_manager
@@ -2044,8 +2026,6 @@ class FormaGPRegressor(MultiOutputMixin, RegressorMixin, BaseEstimator):
         self.deterministic = deterministic
         self.warm_start = warm_start
         self.guesses = guesses
-        # Additional runtime parameters
-        # - Runtime user interface
         self.verbosity = verbosity
         self.update_verbosity = update_verbosity
         self.print_precision = print_precision
@@ -2057,7 +2037,6 @@ class FormaGPRegressor(MultiOutputMixin, RegressorMixin, BaseEstimator):
         self._search_stats_status = "disabled"
         self.logger_spec = logger_spec
         self.input_stream = input_stream
-        # - Project management
         self.run_id = run_id
         self.output_directory = output_directory
         self.temp_equation_file = temp_equation_file
@@ -2069,14 +2048,12 @@ class FormaGPRegressor(MultiOutputMixin, RegressorMixin, BaseEstimator):
         self.extra_sympy_mappings = extra_sympy_mappings
         self.extra_jax_mappings = extra_jax_mappings
         self.extra_torch_mappings = extra_torch_mappings
-        # Pre-modelling transformation
         self.select_k_features = select_k_features
         self.auto_feature_engineering = auto_feature_engineering
         self.feature_engineering_config = feature_engineering_config
 
         if len(kwargs) > 0:  # pragma: no cover
             for k, v in kwargs.items():
-                # Handle renamed kwargs
                 if k in DEPRECATED_KWARGS:
                     updated_kwarg_name = DEPRECATED_KWARGS[k]
                     setattr(self, updated_kwarg_name, v)
@@ -2086,7 +2063,6 @@ class FormaGPRegressor(MultiOutputMixin, RegressorMixin, BaseEstimator):
                         FutureWarning,
                     )
                 elif k == "multithreading":
-                    # Specific advice given in `_map_parallelism_params`
                     self.multithreading: bool | None = v
                 elif k in ["weights", "variable_names"]:
                     warnings.warn(
@@ -2211,7 +2187,7 @@ class FormaGPRegressor(MultiOutputMixin, RegressorMixin, BaseEstimator):
     @classmethod
     def from_file(
         cls,
-        equation_file: None = None,  # Deprecated
+        equation_file: None = None,
         *,
         run_directory: PathLike,
         binary_operators: list[str] | None = None,
@@ -2433,15 +2409,13 @@ class FormaGPRegressor(MultiOutputMixin, RegressorMixin, BaseEstimator):
         """
         checkpoint_path = self.get_pkl_filename()
         previous_show_pickle_warnings = getattr(self, "show_pickle_warnings_", True)
-        # Same directory as the destination, so `os.replace` stays atomic and a
-        # failed pickle cannot truncate an existing checkpoint:
         temporary_path = checkpoint_path.with_name(checkpoint_path.name + ".tmp")
         self.show_pickle_warnings_ = False
         try:
             with open(temporary_path, "wb") as checkpoint_file:
                 try:
                     pkl.dump(self, checkpoint_file)
-                except Exception as e:  # noqa: BLE001 - checkpointing must not abort fit
+                except Exception as e:  # noqa: BLE001
                     formagp_logger.debug(f"Error checkpointing model: {e}")
                     return
             os.replace(temporary_path, checkpoint_path)
@@ -2668,6 +2642,9 @@ class FormaGPRegressor(MultiOutputMixin, RegressorMixin, BaseEstimator):
 
     def _clear_equation_file_contents(self):
         self.equation_file_contents_ = None
+        self._selection_sample_count_ = None
+        self._noise_selection_ = None
+        self._noise_refits_ = None
 
     def _operators_from_params(self) -> dict[int, list[str]]:
         operators = {
@@ -2978,7 +2955,6 @@ class FormaGPRegressor(MultiOutputMixin, RegressorMixin, BaseEstimator):
         elif self.maxsize < 7:
             raise ValueError("FormaGP requires a maxsize of at least 7")
 
-        # NotImplementedError - Values that could be supported at a later time
         if self.optimizer_algorithm not in VALID_OPTIMIZER_ALGORITHMS:
             raise NotImplementedError(
                 f"FormaGP currently only supports the following optimizer algorithms: {VALID_OPTIMIZER_ALGORITHMS}"
@@ -2998,12 +2974,9 @@ class FormaGPRegressor(MultiOutputMixin, RegressorMixin, BaseEstimator):
 
         for param_name in (field.name for field in fields(_DynamicallySetParams)):
             if param_name == "operators":
-                # This internal map is derived solely from the two public lists.
                 continue
             user_param_value = getattr(self, param_name)
             if user_param_value is None and param_name != "batch_size":
-                # Leave as the default in DynamicallySetParams
-                # (except for batch_size, which we want to keep as None)
                 ...
             else:
                 new_param_value = _mutate_parameter(param_name, user_param_value)
@@ -3106,8 +3079,6 @@ class FormaGPRegressor(MultiOutputMixin, RegressorMixin, BaseEstimator):
         if variable_names is not None:
             _check_unique_feature_names(variable_names)
 
-        # Data validation and feature name fetching via sklearn
-        # This method sets the n_features_in_ attribute
         if weights is not None:
             weights = check_array(weights, ensure_2d=False)
             check_consistent_length(weights, y)
@@ -3139,7 +3110,6 @@ class FormaGPRegressor(MultiOutputMixin, RegressorMixin, BaseEstimator):
             single_output = y_array.ndim == 1 or (
                 y_array.ndim == 2 and y_array.shape[1] == 1
             )
-            # A single-output column is commonly provided as (n, 1).
             if values_array.shape != y_shape and not (
                 single_output and values_array.shape in {(len(y), 1), (len(y),)}
             ):
@@ -3191,7 +3161,6 @@ class FormaGPRegressor(MultiOutputMixin, RegressorMixin, BaseEstimator):
             self.display_feature_names_in_ = self.feature_names_in_
             variable_names = self.feature_names_in_
 
-        # Handle multioutput data
         if len(y.shape) == 1 or (len(y.shape) == 2 and y.shape[1] == 1):
             y = y.reshape(-1)
             if weights is not None:
@@ -3207,10 +3176,6 @@ class FormaGPRegressor(MultiOutputMixin, RegressorMixin, BaseEstimator):
         else:
             raise NotImplementedError("y shape not supported!")
 
-        # Normalize user-provided dimension metadata once, at the frontend
-        # boundary.  From this point onward FormaGP and FormaGPCore exchange only
-        # seven-component exponent vectors, never unit strings or scaled
-        # quantities.
         X_dimensions = normalize_input_dimensions(
             X_dimensions, X.shape[1], name="X_dimensions"
         )
@@ -3379,9 +3344,6 @@ class FormaGPRegressor(MultiOutputMixin, RegressorMixin, BaseEstimator):
             y_dimensions,
         )
         if dimension_spec is not None:
-            # Keep the transformed metadata in the same canonical tuple form
-            # even when this internal helper is called directly in tests or by
-            # downstream integrations rather than through ``fit``.
             X_dimensions = list(dimension_spec.input_dimensions)
         if (
             dimension_spec is not None
@@ -3570,10 +3532,6 @@ class FormaGPRegressor(MultiOutputMixin, RegressorMixin, BaseEstimator):
                     if dimension_spec is not None and proposal.node is not None
                     else None
                 )
-                # Empirical search permits dimensionally incompatible feature
-                # expressions.  Keep the public vector contract by recording an
-                # explicit dimensionless placeholder while the report retains
-                # ``unknown`` as the human-facing metadata label.
                 dimensions.append(inferred or (0.0,) * len(DIMENSION_BASIS))
             X_dimensions = cast(ArrayLike[DimensionVector], dimensions)
             self.X_dimensions_ = copy.deepcopy(X_dimensions)
@@ -3604,9 +3562,6 @@ class FormaGPRegressor(MultiOutputMixin, RegressorMixin, BaseEstimator):
             ]
             if not columns:
                 continue
-            # Each row is one HOF member, even when several renderings are
-            # available. Joining them preserves names simplified out of one
-            # representation without double-counting the equation.
             rendered.extend(
                 " ".join(str(value) for value in row)
                 for row in frame[columns].itertuples(index=False, name=None)
@@ -3689,7 +3644,6 @@ class FormaGPRegressor(MultiOutputMixin, RegressorMixin, BaseEstimator):
         y_dimensions_transformed : dimension vector | list[dimension vectors]
             Dimensions of the target variable(s) in the transformed dataset.
         """
-        # Automatic feature engineering precedes feature selection.
         raw_names = [str(name) for name in variable_names]
         reuse_selection = (
             self.warm_start
@@ -3716,7 +3670,6 @@ class FormaGPRegressor(MultiOutputMixin, RegressorMixin, BaseEstimator):
                 )
             )
 
-        # Feature selection transformation
         if self.select_k_features is not None:
             if reuse_selection:
                 selection_mask = np.asarray(self.selection_mask_, dtype=bool).copy()
@@ -3742,7 +3695,6 @@ class FormaGPRegressor(MultiOutputMixin, RegressorMixin, BaseEstimator):
                 )
             X = X[:, selection_mask]
 
-            # Reduce variable_names to selection
             variable_names = cast(
                 ArrayLike[str],
                 [
@@ -3771,9 +3723,7 @@ class FormaGPRegressor(MultiOutputMixin, RegressorMixin, BaseEstimator):
                 )
                 self.X_dimensions_ = copy.deepcopy(X_dimensions)
 
-            # Re-perform data validation and feature name updating
             X, y = self._validate_data_X_y(X, y)
-            # Update feature names with selected variable names
             self.selection_mask_ = selection_mask
             self.feature_names_in_ = _check_feature_names_in(self, variable_names)
             self.display_feature_names_in_ = self.feature_names_in_
@@ -3821,11 +3771,6 @@ class FormaGPRegressor(MultiOutputMixin, RegressorMixin, BaseEstimator):
                 self._profile_feature_scope_[2]
             )
 
-        # Keep the public capability metadata total even when automatic feature
-        # engineering is disabled.  The disabled path has no generated columns,
-        # so its augmented feature set is exactly the post-selection raw names;
-        # leaving this attribute as ``None`` forces downstream benchmark/reporting
-        # code to special-case a successful search.
         if not self.auto_feature_engineering:
             self.augmented_feature_names_ = np.asarray(variable_names, dtype=str)
 
@@ -3886,9 +3831,6 @@ class FormaGPRegressor(MultiOutputMixin, RegressorMixin, BaseEstimator):
             "surrogate_neighbors": int(self.search_surrogate_neighbors),
             "surrogate_max_samples": int(self.search_surrogate_max_samples),
         }
-        # Keep the original ten-keyword bridge for the original enabled gate,
-        # including callers loading an older backend. Inactive parent settings
-        # remain sklearn parameters without changing the effective Julia policy.
         if "refinement" in self.search_surrogate_stages:
             options["surrogate_stages"] = jl.seval("(:refinement,)")
         elif "parent" in self.search_surrogate_stages:
@@ -3978,8 +3920,6 @@ class FormaGPRegressor(MultiOutputMixin, RegressorMixin, BaseEstimator):
         ImportError
             Raised when the julia backend fails to import a package.
         """
-        # Need to be global as we don't want to recreate/reinstate julia for
-        # every new instance of FormaGPRegressor
         global ALREADY_RAN
 
         definition_module = jl.Main
@@ -3998,7 +3938,6 @@ class FormaGPRegressor(MultiOutputMixin, RegressorMixin, BaseEstimator):
         complexity_of_variables = self.complexity_of_variables_
         cluster_manager = self.cluster_manager
 
-        # Start julia backend processes
         if not ALREADY_RAN and runtime_params.update_verbosity != 0:
             formagp_logger.info("Compiling Julia backend...")
 
@@ -4026,7 +3965,6 @@ class FormaGPRegressor(MultiOutputMixin, RegressorMixin, BaseEstimator):
                 constraints=constraints,
                 constant_exponents=getattr(self, "exponent_mode", None) is not None,
             )
-            # Build constraints for each arity (including empty arities)
             max_arity = max(operators.keys()) if operators else 2
             constraints_by_arity = {}
             for arity in range(1, max_arity + 1):
@@ -4040,7 +3978,6 @@ class FormaGPRegressor(MultiOutputMixin, RegressorMixin, BaseEstimator):
             max_arity = max(operators.keys()) if operators else 2
             constraints_by_arity = {arity: None for arity in range(1, max_arity + 1)}
 
-        # Parse dict into Julia Dict for nested constraints:
         if nested_constraints is not None:
             nested_constraints_str = "Dict("
             for outer_k, outer_v in nested_constraints.items():
@@ -4053,7 +3990,6 @@ class FormaGPRegressor(MultiOutputMixin, RegressorMixin, BaseEstimator):
                 definition_module, nested_constraints_str, "FormaGP nested_constraints"
             )
 
-        # Parse dict into Julia Dict for complexities:
         if complexity_of_operators is not None:
             complexity_of_operators_str = "Dict("
             for k, v in complexity_of_operators.items():
@@ -4089,8 +4025,6 @@ class FormaGPRegressor(MultiOutputMixin, RegressorMixin, BaseEstimator):
         if cluster_manager is not None:
             active_project = jl.seval("Base.active_project()")
             if isinstance(active_project, str) and len(active_project) > 0:
-                # Some distributed worker launchers propagate the project (environment)
-                # via `JULIA_PROJECT` rather than a `--project=...` flag.
                 os.environ.setdefault(
                     "JULIA_PROJECT", str(Path(active_project).resolve().parent)
                 )
@@ -4118,8 +4052,6 @@ class FormaGPRegressor(MultiOutputMixin, RegressorMixin, BaseEstimator):
                 ]
             )
         feature_affinity = jl_array(self.feature_affinity_)
-        # Convert operators dict to Julia format and create OperatorEnum
-        # Fill in empty tuples for missing arities up to max arity
         max_arity = max(operators.keys()) if operators else 2
         jl_operators_dict = {}
 
@@ -4135,7 +4067,6 @@ class FormaGPRegressor(MultiOutputMixin, RegressorMixin, BaseEstimator):
                     jl_op_list.append(jl_op)
                 jl_operators_dict[arity] = tuple(jl_op_list)
             else:
-                # Empty tuple for missing arities
                 jl_operators_dict[arity] = ()
 
         complexity_mapping = (
@@ -4154,7 +4085,6 @@ class FormaGPRegressor(MultiOutputMixin, RegressorMixin, BaseEstimator):
         )
         jl_operator_enum = create_operator_enum(jl_operators_dict)
 
-        # Build constraints dict with same structure
         jl_constraints_dict = None
         if any(c for c in constraints_by_arity.values() if c is not None):
             constraints_pairs = []
@@ -4168,14 +4098,9 @@ class FormaGPRegressor(MultiOutputMixin, RegressorMixin, BaseEstimator):
 
         expression_spec = self._julia_expression_spec()
 
-        # The callback is created below, after the Julia options are assembled.
-        # Initialize the handles now; the populated callback is attached to the
-        # ``equation_search`` call only after PyTorch construction succeeds.
         python_rnn_generator = None
         julia_rnn_generator = None
 
-        # FormaGPRegressor.formula_type is the single source of truth for both the
-        # frontend feature-engineering gate and the FormaGPCore search policy.
         backend_formula_type = self.formula_type
 
         profile_entries = (
@@ -4183,10 +4108,6 @@ class FormaGPRegressor(MultiOutputMixin, RegressorMixin, BaseEstimator):
             if self.population_profiles is not None else None
         )
 
-        # Keep ordinary fits compatible with older FormaGPCore backends by sending
-        # the optional RNN-GPSR keyword group only when the feature is enabled.
-        # An enabled RNN-GPSR run requires a backend that implements the matching
-        # options.
         rnn_gpsr_options = (
             {
                 "rnn_gpsr_seeding": self.rnn_gpsr_seeding,
@@ -4272,8 +4193,6 @@ class FormaGPRegressor(MultiOutputMixin, RegressorMixin, BaseEstimator):
             )
             else {}
         )
-        # Do not send newly introduced keywords when the feature is disabled;
-        # this keeps the default path compatible with older FormaGPCore releases.
         search_surrogate_options = (
             self._search_surrogate_backend_options()
             if self.search_surrogate_enabled
@@ -4299,10 +4218,6 @@ class FormaGPRegressor(MultiOutputMixin, RegressorMixin, BaseEstimator):
             population_migration_options["migration_policy"] = jl.Symbol(
                 self.migration_policy
             )
-        # ``rnn_generator`` is created after the options object below because it
-        # owns the Python-side PyTorch policy.  Keep this group empty until that
-        # callback has been constructed, then populate it immediately before
-        # calling ``equation_search``.
         rnn_search_options = {}
 
         options = SymbolicRegression.Options(
@@ -4325,7 +4240,6 @@ class FormaGPRegressor(MultiOutputMixin, RegressorMixin, BaseEstimator):
                 else None
             ),
             exponent_max_denominator=getattr(self, "exponent_max_denominator", None),
-            # Keep the full ordinary/template expression at the user boundary.
             loss_function_expression=custom_objective,
             loss_scale=jl.Symbol(self.loss_scale),
             loss_preset=jl.Symbol(self.loss_preset),
@@ -4497,8 +4411,6 @@ class FormaGPRegressor(MultiOutputMixin, RegressorMixin, BaseEstimator):
                 make_julia_rnn_generator,
             )
 
-            # Fail before entering the Julia search loop so the optional
-            # dependency error remains clear and actionable to Python users.
             if self.rnn_gpsr_seed_strategy == "legacy":
                 ensure_torch_available()
             python_rnn_generator = TorchRNNGenerator(
@@ -4571,8 +4483,6 @@ class FormaGPRegressor(MultiOutputMixin, RegressorMixin, BaseEstimator):
         jl_sigma_plus = uncertainty_to_julia(sigma_plus)
 
         if len(y.shape) > 1:
-            # We set these manually so that they respect Python's 0 indexing
-            # (by default Julia will use y1, y2...)
             jl_y_variable_names = jl_array(
                 [f"y{_subscriptify(i)}" for i in range(y.shape[1])]
             )
@@ -4643,6 +4553,37 @@ class FormaGPRegressor(MultiOutputMixin, RegressorMixin, BaseEstimator):
 
         serialized_state = jl_serialize(out)
         self._fitted_exponent_policy_ = self._validate_exponent_policy()
+        self._selection_sample_count_ = (
+            int(X.shape[0])
+            if weights is None
+            and self.loss_function is None
+            and self.loss_preset in ("default", "l2")
+            and self.uncertainty_mode == "none"
+            and self.loss_scale == "log"
+            else None
+        )
+        if (
+            self.model_selection == "best"
+            and self._selection_sample_count_ is not None
+            and hasattr(SymbolicRegression, "noise_recommendation")
+        ):
+            _, halls = out
+            names = jl_array([str(v) for v in self.feature_names_in_])
+            recommendations = [
+                tuple(SymbolicRegression.noise_recommendation(
+                    halls[i] if self.nout_ > 1 else halls,
+                    jl_X,
+                    jl_array(numeric_y[:, i]) if self.nout_ > 1 else jl_y,
+                    options,
+                    names,
+                ))
+                for i in range(self.nout_)
+            ]
+            self._noise_selection_ = [size for size, _, _ in recommendations]
+            self._noise_refits_ = [
+                None if eq is None else (int(size), str(eq), float(loss))
+                for size, eq, loss in recommendations
+            ]
         equations = self.get_hof(out)
         self.julia_options_stream_ = serialized_options
         self.julia_state_stream_ = serialized_state
@@ -4783,9 +4724,6 @@ class FormaGPRegressor(MultiOutputMixin, RegressorMixin, BaseEstimator):
         self : object
             Fitted estimator.
         """
-        # Check before resetting fitted state or creating output directories.
-        # Old checkpoints remain usable for prediction/export, but cannot
-        # resume a removed survival strategy.
         if type(self.return_statistics) is not bool:
             raise TypeError("return_statistics must be a bool")
         if self.warm_start and getattr(self, "_legacy_search_extensions_", False):
@@ -4930,10 +4868,9 @@ class FormaGPRegressor(MultiOutputMixin, RegressorMixin, BaseEstimator):
             y_dimensions,
         )
 
-        random_state = check_random_state(self.random_state)  # For np random
-        seed = cast(int, random_state.randint(0, 2**31 - 1))  # For julia random
+        random_state = check_random_state(self.random_state)
+        seed = cast(int, random_state.randint(0, 2**31 - 1))
 
-        # Input feature engineering and selection preserve the target values.
         X, y, variable_names, complexity_of_variables, X_dimensions, y_dimensions = (
             self._pre_transform_training_data(
                 X,
@@ -4986,8 +4923,6 @@ class FormaGPRegressor(MultiOutputMixin, RegressorMixin, BaseEstimator):
         self.__dict__.pop("_legacy_search_extensions_", None)
         self.__dict__.pop("_legacy_dimension_configuration_", None)
 
-        # Then, after fit, we save again, so the pickle file contains
-        # the equations:
         if not self.temp_equation_file:
             self._checkpoint()
 
@@ -5055,15 +4990,12 @@ class FormaGPRegressor(MultiOutputMixin, RegressorMixin, BaseEstimator):
         best_equation = self.get_best(index=index)
 
         if not isinstance(X, pd.DataFrame) and not self.auto_feature_engineering:
-            # Validate the complete original input before selecting columns.
-            # Fitted names keep the existing sklearn schema checks and warnings.
             X = check_array(X)
             if self.selection_mask_ is not None:
                 X = X[:, self.selection_mask_]
             X = self._validate_data_X(pd.DataFrame(X, columns=self.feature_names_in_))
         else:
             if isinstance(X, pd.DataFrame) and isinstance(X.columns, pd.RangeIndex):
-                # Assigning fitted names below must not rename caller-owned columns.
                 X = X.copy(deep=False)
             if not isinstance(X, pd.DataFrame):
                 X = pd.DataFrame(check_array(X))
@@ -5356,6 +5288,16 @@ class FormaGPRegressor(MultiOutputMixin, RegressorMixin, BaseEstimator):
 
         equation_file_contents = cast(list[pd.DataFrame], self.equation_file_contents_)
 
+        refits = getattr(self, "_noise_refits_", None)
+        if refits is not None and self.model_selection == "best":
+            equation_file_contents = [table.copy() for table in equation_file_contents]
+            for table, refit in zip(equation_file_contents, refits):
+                if refit is not None:
+                    size, equation, loss = refit
+                    mask = table["complexity"] == size
+                    table.loc[mask, "equation"] = equation
+                    table.loc[mask, "loss"] = loss
+
         ret_outputs: list[pd.DataFrame] = [
             cast(
                 pd.DataFrame,
@@ -5375,6 +5317,13 @@ class FormaGPRegressor(MultiOutputMixin, RegressorMixin, BaseEstimator):
             for i, output in enumerate(equation_file_contents)
         ]
 
+        n_samples = getattr(self, "_selection_sample_count_", None)
+        if n_samples is not None:
+            choices = getattr(self, "_noise_selection_", None)
+            for i, table in enumerate(ret_outputs):
+                table.attrs["formagp_selection_samples"] = n_samples
+                if choices is not None and choices[i] is not None:
+                    table.attrs["formagp_noise_complexity"] = int(choices[i])
         if self.nout_ > 1:
             return ret_outputs
         return ret_outputs[0]
@@ -5433,7 +5382,7 @@ class FormaGPRegressor(MultiOutputMixin, RegressorMixin, BaseEstimator):
                 self.equations_, indices=indices, precision=precision, columns=columns
             )
         else:
-            raise ValueError(  # noqa: TRY004 - preserve public validation API
+            raise ValueError(  # noqa: TRY004
                 "Invalid type for equations_ to pass to `latex_table`. "
                 "Expected a DataFrame or a list of DataFrames."
             )
@@ -5449,12 +5398,27 @@ def idx_model_selection(
     if model_selection == "simplicity":
         return select_simplicity(equations, loss_tolerance)
 
-    # We must default to "accuracy" if no score column is present (like in the case of linear loss_scale)
     model_selection = model_selection if "score" in equations.columns else "accuracy"
 
     if model_selection == "accuracy":
         chosen_idx = equations["loss"].idxmin()
     elif model_selection == "best":
+        n_samples = equations.attrs.get("formagp_selection_samples")
+        chosen_size = equations.attrs.get("formagp_noise_complexity")
+        if chosen_size is not None:
+            selected = (equations["complexity"] == chosen_size) & (
+                equations["loss"] <= 1.5 * equations["loss"].min()
+            )
+            if selected.sum() == 1:
+                return equations.index[selected][0]
+        if n_samples and hasattr(SymbolicRegression, "frontier_risk_index"):
+            position = SymbolicRegression.frontier_risk_index(
+                jl_array(equations["loss"].to_numpy(dtype=float)),
+                jl_array(equations["complexity"].to_numpy(dtype=float)),
+                n_samples,
+            )
+            if position is not None:
+                return equations.index[int(position) - 1]
         threshold = 1.5 * equations["loss"].min()
         filtered_equations = equations.query(f"loss <= {threshold}")
         chosen_idx = filtered_equations["score"].idxmax()
@@ -5548,7 +5512,6 @@ def _prepare_guesses_for_julia(guesses, nout) -> VectorValue | None:
         julia_output_guesses = []
         for item in output_guesses:
             if isinstance(item, dict):
-                # Convert dict to NamedTuple for template expressions
                 julia_output_guesses.append(jl_named_tuple(item))
             else:
                 julia_output_guesses.append(item)

@@ -177,3 +177,65 @@ def test_other_metadata_cannot_influence_simplicity_selection():
 @pytest.mark.parametrize("mode", ["accuracy", "best", "score"])
 def test_scoreless_legacy_fallback_remains_accuracy(mode):
     assert idx_model_selection(table().drop(columns="score"), mode) == 30
+
+
+def test_best_selection_uses_training_sample_count_on_noisy_frontiers():
+    frame = pd.DataFrame(
+        {"complexity": [1, 5, 12, 26], "loss": [1.0, 0.012, 0.0102, 0.0101],
+         "score": [0.0, 1.1, 0.023, 0.0007]},
+        index=[10, 20, 30, 40],
+    )
+    assert idx_model_selection(frame, "best") == 20
+    frame.attrs["formagp_selection_samples"] = 512
+    assert idx_model_selection(frame, "best") == 30
+    assert idx_model_selection(frame, "accuracy") == 40
+    assert idx_model_selection(frame, "score") == 20
+    assert idx_model_selection(pickle.loads(pickle.dumps(frame)), "best") == 30
+    frame.attrs["formagp_selection_samples"] = 64
+    assert idx_model_selection(frame, "best") == 20
+
+
+def test_noise_choice_uses_complexity_across_reordering_and_pickling():
+    frame = pd.DataFrame(
+        {"complexity": [1, 5, 12, 26], "loss": [1.0, 0.012, 0.0102, 0.0101],
+         "score": [0.0, 1.1, 0.023, 0.0007]},
+        index=[10, 20, 30, 40],
+    )
+    frame.attrs["formagp_selection_samples"] = 512
+    frame.attrs["formagp_noise_complexity"] = 5
+    reordered = pickle.loads(pickle.dumps(frame.iloc[::-1]))
+    assert idx_model_selection(reordered, "best") == 20
+    assert idx_model_selection(reordered, "accuracy") == 40
+    assert idx_model_selection(frame.drop(20), "best") == 30
+    frame.attrs["formagp_noise_complexity"] = 1
+    assert idx_model_selection(frame, "best") == 30
+
+
+def test_best_refit_is_replayed_without_rewriting_the_search_archive(tmp_path):
+    raw = pd.DataFrame({
+        "Complexity": [1, 3, 5],
+        "Loss": [1.0, 0.012, 0.01],
+        "Equation": ["x", "1.9*x", "1.9*x+0.01"],
+    })
+    archive = tmp_path / "hall_of_fame.csv"
+    raw.to_csv(archive, index=False)
+    estimator = FormaGPRegressor.from_file(
+        run_directory=tmp_path, n_features_in=1, feature_names_in=np.array(["x"]),
+        binary_operators=["+", "*"], precision=64, model_selection="best",
+    )
+    estimator._selection_sample_count_ = 256
+    estimator._noise_selection_ = [3]
+    estimator._noise_refits_ = [(3, "2.0*x", 0.0122)]
+    x = np.arange(4.0)[:, None]
+    for model_copy in (estimator, pickle.loads(pickle.dumps(estimator))):
+        model_copy.refresh()
+        np.testing.assert_allclose(model_copy.predict(x), 2 * x[:, 0])
+        assert model_copy.get_best()["loss"] == 0.0122
+        assert model_copy.equation_file_contents_[0].iloc[1]["equation"] == "1.9*x"
+        model_copy.set_params(model_selection="accuracy")
+        model_copy.refresh()
+        np.testing.assert_allclose(model_copy.predict(x), 1.9 * x[:, 0] + 0.01)
+        assert model_copy.equations_.iloc[1]["equation"] == "1.9*x"
+    pd.testing.assert_frame_equal(pd.read_csv(archive), raw)
+    estimator.refresh(run_directory=tmp_path)
+    assert estimator._noise_refits_ is None

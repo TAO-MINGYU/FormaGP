@@ -67,8 +67,6 @@ def _expression(solution, proposal, atoms, center, scale, pidx, qidx, gate, unar
     v,w=solution
     p_end=1+len(pidx)
     q_end=p_end+len(qidx)
-    # Fitted polynomial coordinates are standardized; remove only tiny
-    # contributions before restoring the original coordinate system.
     pw=w[1:p_end].copy()
     pw[abs(pw)<2e-7*target_scale]=0
     pw/=scale[pidx]
@@ -102,8 +100,6 @@ def _expression(solution, proposal, atoms, center, scale, pidx, qidx, gate, unar
     denom=_linear(_simple(q0),[atoms[i].text for i in qidx],[_simple(v) for v in qw])
     polys=[atoms[i].text for i in pidx]
     coeffs=[_simple(v) for v in pw]
-    # If the affine amplitude is proportional to the entire denominator,
-    # move this nonlinear term outside the division to preserve its short form.
     outside=None
     if gate is not None and q0!=0 and amp!=0:
         mult=np.zeros(len(qidx))
@@ -133,8 +129,6 @@ def _denominator_sets(z,t,left,pidx,raw,quadratics):
     p=np.column_stack((np.ones(len(left)),z[left][:,pidx]))
     q=_projector(p)
     r=t[left]-q@(q.T@t[left])
-    # Choose one small denominator independently of the wider linear and
-    # quadratic denominator fits. Broad fits can develop algebraic redundancies.
     basis=t[left,None]*z[left][:,quadratics]
     basis-=q@(q.T@basis)
     corr=abs(r@basis)/np.maximum(np.linalg.norm(basis,axis=0),1e-100)

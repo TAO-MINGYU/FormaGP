@@ -47,7 +47,6 @@ def add_export_formats(
         eqn = exact_exponent_export(eqn, exponent_policy)
         sympy_format.append(eqn)
 
-        # NumPy:
         sympy_symbols = create_sympy_symbols(feature_names_in)
         lambda_format.append(
             sympy2numpy(
@@ -58,7 +57,6 @@ def add_export_formats(
             )
         )
 
-        # JAX:
         if output_jax_format:
             func, params = sympy2jax(
                 eqn,
@@ -70,7 +68,6 @@ def add_export_formats(
             )
             jax_format.append({"callable": func, "parameters": params})
 
-        # Torch:
         if output_torch_format:
             module = sympy2torch(
                 eqn,

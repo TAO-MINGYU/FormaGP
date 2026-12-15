@@ -56,7 +56,6 @@ def test_balanced_cross_coverage_is_independent_of_column_order(order, permutati
     ))
     actual = next(node for node in nodes if node.signature == witness.signature)
     np.testing.assert_allclose(actual.evaluate(X), np.sin(original[:, 0])*original[:, 1])
-    # Keep useful old compounds as well as the new products.
     assert any(n.depth == 2 and n.operator in order for n in nodes)
     assert engine._seed_layout_info_["mixed_seed_count"] == 12
 
@@ -119,7 +118,7 @@ def test_extra_product_pool_is_lazy_for_wide_input(monkeypatch):
     monkeypatch.setattr(FeatureNode, "variable", variable)
     nodes = engine._balance_seed_nodes(unary, X)
     assert len(nodes) == 12 and len(calls) <= 12
-    assert len(calls) < X.shape[1]  # Do not enumerate the unused raw pool.
+    assert len(calls) < X.shape[1]
 
 
 def test_numeric_support_and_existing_dimension_gate_still_apply():
@@ -136,7 +135,7 @@ def test_numeric_support_and_existing_dimension_gate_still_apply():
     assert engine._dimension_check(good)[0] and not engine._dimension_check(bad)[0]
     engine._evaluation_cache = {}; engine._evaluations = 0
     assert engine._evaluate_nodes((bad,), generation=0).rejection_reason == "dimension_constraint"
-    assert engine._node_complexity(good) == 4  # Raw/unary costs are not hidden.
+    assert engine._node_complexity(good) == 4
     huge = np.column_stack([np.linspace(.5, 1., 32), np.full(32, 1e11)])
     numeric = _engine(huge, max_abs_value=2.)
     base = [FeatureNode("sin", (FeatureNode.variable(0),))]

@@ -14,7 +14,6 @@ from formagp.feature_engineering import (
     FeatureNode,
 )
 
-# Captured from the immutable eager implementation on independent input arrays.
 BASELINES = [
     {
         "case": {

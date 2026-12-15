@@ -55,8 +55,6 @@ def plan_profile_feature_affinity(feature_names, *, groups, event_weights=None):
         if specified - index.keys():
             raise ValueError(f"unknown feature names for profile {group['name']!r}")
         hints[group["name"]] = {index[n] for n in specified}
-    # Resolve each source's other named memberships once. Unassigned sources
-    # have an empty set and fall back to the receiving profile's own hint.
     memberships = [set().union(*(cols for cols in hints.values() if i in cols))
                    for i in range(len(names))]
     local = {}

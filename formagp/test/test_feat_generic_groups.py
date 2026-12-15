@@ -60,7 +60,7 @@ def test_nonlog_initializer_uses_the_same_joint_sparse_objective():
     assert result["status"] == "proposed" and result["head"]["indices"] == [3,4]
     np.testing.assert_allclose(predict_affine(result["head"],ensemble.transform(X)),y,rtol=2e-12,atol=2e-12)
     assert result["preferred_group_work"]["attempts"] == 1
-    assert result["linear_solve_calls"] <= 4  # Two greedy prefixes, one group, one refit.
+    assert result["linear_solve_calls"] <= 4
 
 
 def test_ridge_initializer_preserves_the_legacy_no_group_path():

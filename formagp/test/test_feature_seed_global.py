@@ -183,7 +183,6 @@ def test_duplicate_operator_names_do_not_expand_product_work():
     b = _engine(
         values, unary_operators=("sin", "sin", "square", "sin"), seed_screen_budget=256
     )
-    # The old base library may differ; the complete mixed pool must not.
     first = screen_global_seeds(a, [], values)
     second = screen_global_seeds(b, [], values)
     assert first == second

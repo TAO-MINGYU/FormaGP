@@ -5,7 +5,6 @@ from click import testing as click_testing
 
 
 def get_runtests():
-    # Lazy load to avoid circular imports.
 
     from .._cli.main import formagp
 
