@@ -1,3 +1,5 @@
+from fractions import Fraction
+
 import numpy as np
 import pytest
 import sympy
@@ -25,6 +27,23 @@ def test_exact_domains(mode, count, precision):
     )
     assert clone(model)._validate_exponent_policy() == policy
     assert model.get_params()["exponent_mode"] == mode
+
+
+@pytest.mark.parametrize("precision", [32, 64])
+@pytest.mark.parametrize("p,q", [(15, 11), (-15, 11), (29, 14), (-29, 14)])
+def test_closed_bounds_at_float_endpoints(p, q, precision):
+    def bounded(x):
+        return build_exponent_policy(
+            "fractional", (x, x), q, operators={2: ["pow"]}, precision=precision
+        )
+
+    value = p / q
+    policy = bounded(value)
+    assert policy.candidates == (Fraction(p, q),)
+    assert policy.fraction(value) == Fraction(p, q)
+    for direction in (-np.inf, np.inf):
+        with pytest.raises(ValueError, match="no legal candidates"):
+            bounded(np.nextafter(value, direction))
 
 
 @pytest.mark.parametrize(

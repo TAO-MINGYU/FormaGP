@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import math
+from bisect import bisect_left
 from dataclasses import dataclass
 from fractions import Fraction
 from numbers import Integral, Real
@@ -22,7 +23,12 @@ class ExponentPolicy:
     def fraction(self, value: float) -> Fraction | None:
         dtype = np.float32 if self.precision == 32 else np.float64
         cast_value = dtype(value)
-        return next((q for q in self.candidates if dtype(float(q)) == cast_value), None)
+        index = bisect_left(self.candidates, cast_value, key=lambda q: dtype(float(q)))
+        if index < len(self.candidates):
+            candidate = self.candidates[index]
+            if dtype(float(candidate)) == cast_value:
+                return candidate
+        return None
 
 
 def build_exponent_policy(
@@ -68,11 +74,11 @@ def build_exponent_policy(
         )
     candidates = []
     for q in range(2 if mode == "fractional" else 1, qmax + 1):
-        first, last = math.ceil(lo * q), math.floor(hi * q)
+        first, last = math.floor(lo * q), math.ceil(hi * q)
         if last - first > 1_000_000:
             raise ValueError("Exponent range is too large.")
         for p in range(first, last + 1):
-            if math.gcd(abs(p), q) == 1:
+            if lo <= p / q <= hi and math.gcd(abs(p), q) == 1:
                 candidates.append(Fraction(p, q))
                 if len(candidates) > 100_000:
                     raise ValueError("Exponent policy exceeds 100000 candidates.")

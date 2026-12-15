@@ -1323,7 +1323,7 @@ SOURCE_SHA256 = {
     "formagp/expression_specs.py": "324de76c168742f2ba7a5084e185e4d1b7a67e471a61174b5f62c880671cee3d",
     "formagp/logger_specs.py": "77725e600c15d091904987ddb617ba14d233ff8a2af7a80c0553290bdcaed2ee",
     "formagp/deprecated.py": "fdecd7c93f0b8e8612481ee5f609466b76b0273654de45e48756e6b200bfec89",
-    "formagp/exponent_policy.py": "2cefa93393da60e806afa554e9fa00d02337e4021e40f552d08989bfb522d627",
+    "formagp/exponent_policy.py": "7a92c957360ef28c9dfcd2d95309398468797ed23cd7438ed6467cbf42b01ac5",
     "formagp/_model_selection.py": "f9d7a6c6d208dbf73fe6061d5f4b9670fabb97ad7b0eb673743dbd94361df1e9",
     "formagp/_checkpoint.py": "0bc177b95b096b96c4e6878c77c198786caa98a098b7641fbfb21d6ce94c56c0",
     "formagp/_profile_options.py": "ae3eef3c1c12823eec5dd60049732ecaaea3e174c60b4930fbc7baf945baf563"
