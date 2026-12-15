@@ -67,7 +67,7 @@ from .sr import FormaGPRegressor
 
 __upstream_package__ = "PySR"
 
-__version__ = "0.1.0"
+__version__ = "0.2.0"
 
 __all__ = [
     "AbstractExpressionSpec",

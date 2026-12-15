@@ -1,6 +1,15 @@
 # FormaGP changelog
 
-## 0.1.0 (in development)
+## 0.2.0
+
+- Pair the Python estimator with FormaGPCore 0.2.0.
+- Preserve the recommendation and any robust constant refit from a fitted
+  model for prediction and export under the default selection policy.
+  Reopening a CSV alone does not restore training-dependent decisions.
+- Include legal exponents at floating-point range boundaries and use
+  binary search to check candidate fractions at the search precision.
+
+## 0.1.0
 
 Introduce the `formagp` distribution, CLI, and `FormaGPRegressor` interface, paired with FormaGPCore 0.1.0.
 

@@ -1,5 +1,5 @@
 <div align="center">
-  <img src="https://raw.githubusercontent.com/TAO-MINGYU/FormaGP/0.1.0/assets/formagp-lockup.svg" alt="FormaGP" width="385">
+  <img src="https://raw.githubusercontent.com/TAO-MINGYU/FormaGP/0.2.0/assets/formagp-lockup.svg" alt="FormaGP" width="385">
   <p><strong>Discover interpretable equations from data with Python and Julia.</strong></p>
   <p>FormaGP’s Python frontend is derived from <a href="https://github.com/astroautomata/PySR">PySR</a>, and its Julia engine is derived from <a href="https://github.com/astroautomata/SymbolicRegression.jl">SymbolicRegression.jl</a>. We thank both projects’ contributors.</p>
   <p>
@@ -16,13 +16,12 @@
 ## Installation
 
 ```bash
-python -m pip install formagp
+python -m pip install "formagp @ git+https://github.com/TAO-MINGYU/FormaGP.git@0.2.0"
 ```
 
 FormaGP requires Python 3.10 or later. On first import, JuliaPkg sets up
-the Julia environment and installs the matching FormaGPCore release.
-The wheel and source archive are available on [PyPI](https://pypi.org/project/formagp/)
-and in the [GitHub release](https://github.com/TAO-MINGYU/FormaGP/releases/tag/0.1.0).
+the Julia environment and installs [FormaGPCore 0.2.0](https://github.com/TAO-MINGYU/FormaGPCore.jl/tree/0.2.0).
+Installation from GitHub requires access to both repositories.
 
 ## From data to equations
 
@@ -124,7 +123,7 @@ the feature from the original inputs.
 </p>
 
 The surrogate-guided route draws on AI Feynman, and the evolutionary feature
-route draws on FEAT. See the [AFE guide](https://github.com/TAO-MINGYU/FormaGP/blob/0.1.0/docs/automatic_feature_engineering.md)
+route draws on FEAT. See the [AFE guide](https://github.com/TAO-MINGYU/FormaGP/blob/0.2.0/docs/automatic_feature_engineering.md)
 for the supported fit settings and how to inspect generated expressions.
 
 <details>
@@ -161,7 +160,7 @@ seeds. The diverse strategy removes duplicates, keeps the best eligible seed,
 and can reserve slots for structural variety. Unfilled slots keep their
 initialized members.
 
-See the [initialization guide](https://github.com/TAO-MINGYU/FormaGP/blob/0.1.0/docs/rnn_gpsr.md)
+See the [initialization guide](https://github.com/TAO-MINGYU/FormaGP/blob/0.2.0/docs/rnn_gpsr.md)
 for seed fractions, feature eligibility, and diagnostics.
 
 <details>
@@ -212,7 +211,7 @@ surrogate_model = FormaGPRegressor(
 Use `("parent",)` for parent scoring alone or `("offspring", "parent")` for
 both. For a parent-scoring comparison on the same current data, set
 `search_surrogate_parent_mode="current_exact"`. See the
-[search surrogate guide](https://github.com/TAO-MINGYU/FormaGP/blob/0.1.0/docs/search_surrogate.md)
+[search surrogate guide](https://github.com/TAO-MINGYU/FormaGP/blob/0.2.0/docs/search_surrogate.md)
 for stage requirements, refinement reuse, and diagnostics.
 
 ### Formula type
@@ -237,7 +236,7 @@ For speed, `d / t` has the required length-per-time dimension. In
 has inverse-time dimension. Pass `X_dimensions` and `y_dimensions` at fit time
 for either constrained mode. Theoretical initialization can also propose
 dimension-compatible inputs or short combinations such as `d / t`.
-See [dimension formats and examples](https://github.com/TAO-MINGYU/FormaGP/blob/0.1.0/docs/dimensions.md).
+See [dimension formats and examples](https://github.com/TAO-MINGYU/FormaGP/blob/0.2.0/docs/dimensions.md).
 
 <details>
 <summary>Fit a dimension-aware speed model</summary>
@@ -280,7 +279,7 @@ give `74%` and `26%`. Profiles can set their own matrices, and
   <a href="https://raw.githubusercontent.com/TAO-MINGYU/FormaGP/main/assets/extension-affinity.png"><img src="https://raw.githubusercontent.com/TAO-MINGYU/FormaGP/main/assets/extension-affinity.png" alt="Feature and operator replacement each have two legal choices. Weights of four to one and 20 percent uniform exploration produce probabilities of 74 and 26 percent." width="760"></a>
 </p>
 
-See [affinity semantics](https://github.com/TAO-MINGYU/FormaGP/blob/0.1.0/docs/population_profiles.md#affinity-semantics)
+See [affinity semantics](https://github.com/TAO-MINGYU/FormaGP/blob/0.2.0/docs/population_profiles.md#affinity-semantics)
 for matrix order, exploration, and profile overrides. On supported paths,
 `operator_generation_weights` and `operator_generation_exploration` set the prior
 when the search creates a new operator node.
@@ -303,7 +302,7 @@ bounded library and fitter for compatible semantic mutations and backsolve.
 </p>
 
 The semantic mutation and crossover weights are opt-in. See [semantic mutation,
-backsolve and crossover](https://github.com/TAO-MINGYU/FormaGP/blob/0.1.0/docs/semantic_backprop.md) for operation
+backsolve and crossover](https://github.com/TAO-MINGYU/FormaGP/blob/0.2.0/docs/semantic_backprop.md) for operation
 weights, library settings, and supported expression types.
 
 ### Profiles
@@ -327,8 +326,8 @@ archive. Both routes check the receiver's feature scope. With AFE enabled,
 only the designated profile can use engineered columns, so `x1 + z` can
 migrate into an AFE receiver that permits `z`, while `x1 + x2` can also enter a
 raw-input group that permits both variables. See
-[population profiles](https://github.com/TAO-MINGYU/FormaGP/blob/0.1.0/docs/population_profiles.md) and
-[AFE receiving profiles](https://github.com/TAO-MINGYU/FormaGP/blob/0.1.0/docs/afe_profiles.md).
+[population profiles](https://github.com/TAO-MINGYU/FormaGP/blob/0.2.0/docs/population_profiles.md) and
+[AFE receiving profiles](https://github.com/TAO-MINGYU/FormaGP/blob/0.2.0/docs/afe_profiles.md).
 
 ## Loss functions
 
@@ -358,7 +357,7 @@ robust_model = FormaGPRegressor(loss_preset="huber", robust_delta=1.0)
 Built-in losses can supply per-observation scores to epsilon-lexicase.
 A custom `loss_function` is a Julia callback that receives the expression,
 dataset, and search options and returns one scalar. This uses tournament
-selection. See [loss functions](https://github.com/TAO-MINGYU/FormaGP/blob/0.1.0/docs/loss_functions.md) for preset names,
+selection. See [loss functions](https://github.com/TAO-MINGYU/FormaGP/blob/0.2.0/docs/loss_functions.md) for preset names,
 `fit` arguments, and the custom objective contract.
 
 ## Core GPSR algorithms
@@ -387,7 +386,7 @@ when weights are supplied. For each case, the adaptive rule keeps candidates
 whose loss is within one median absolute deviation of the best finite loss
 among the remaining candidates. Selection stops at a single survivor or draws
 from the remaining pool. Scalar objectives without per-case scores use
-tournament selection. See [lexicase selection](https://github.com/TAO-MINGYU/FormaGP/blob/0.1.0/docs/lexicase.md).
+tournament selection. See [lexicase selection](https://github.com/TAO-MINGYU/FormaGP/blob/0.2.0/docs/lexicase.md).
 
 ### Mutation and crossover
 
@@ -436,8 +435,8 @@ selection_model = FormaGPRegressor(
 )
 ```
 
-See [lexicase selection](https://github.com/TAO-MINGYU/FormaGP/blob/0.1.0/docs/lexicase.md) and
-[search-surrogate scoring](https://github.com/TAO-MINGYU/FormaGP/blob/0.1.0/docs/search_surrogate.md) for optional
+See [lexicase selection](https://github.com/TAO-MINGYU/FormaGP/blob/0.2.0/docs/lexicase.md) and
+[search-surrogate scoring](https://github.com/TAO-MINGYU/FormaGP/blob/0.2.0/docs/search_surrogate.md) for optional
 controls during the search.
 
 </details>
@@ -481,11 +480,11 @@ frontier supplies the selected formula and the candidates exposed by
 
 | What you want to do | Where to start |
 | --- | --- |
-| Look up constructor options, fit inputs, or public methods | [Frontend API reference](https://github.com/TAO-MINGYU/FormaGP/blob/0.1.0/examples/FormaGPRegressor_frontend_API.py), [migration guide](https://github.com/TAO-MINGYU/FormaGP/blob/0.1.0/docs/frontend_api_migration.md) |
-| Configure the equations or objective | [Formula types and dimensions](https://github.com/TAO-MINGYU/FormaGP/blob/0.1.0/docs/dimensions.md), [loss functions](https://github.com/TAO-MINGYU/FormaGP/blob/0.1.0/docs/loss_functions.md), [exponent policy](https://github.com/TAO-MINGYU/FormaGP/blob/0.1.0/docs/exponent_policy.md) |
-| Set up feature engineering or profiles | [AFE guide](https://github.com/TAO-MINGYU/FormaGP/blob/0.1.0/docs/automatic_feature_engineering.md), [population profiles](https://github.com/TAO-MINGYU/FormaGP/blob/0.1.0/docs/population_profiles.md), [AFE receiving profiles](https://github.com/TAO-MINGYU/FormaGP/blob/0.1.0/docs/afe_profiles.md) |
-| Control variable selection or initialization | [Feature budgets](https://github.com/TAO-MINGYU/FormaGP/blob/0.1.0/docs/feature_selection.md), [variable sampling](https://github.com/TAO-MINGYU/FormaGP/blob/0.1.0/docs/feature_sampling.md), [formula recovery workflow](https://github.com/TAO-MINGYU/FormaGP/blob/0.1.0/docs/population_profiles.md#optional-formula-proposals-and-precision-selection) |
-| Inspect runtime or replay predictions | [Search statistics](https://github.com/TAO-MINGYU/FormaGP/blob/0.1.0/docs/search_statistics.md), [prediction and checkpoints](https://github.com/TAO-MINGYU/FormaGP/blob/0.1.0/docs/prediction_checkpoints.md) |
+| Look up constructor options, fit inputs, or public methods | [Frontend API reference](https://github.com/TAO-MINGYU/FormaGP/blob/0.2.0/examples/FormaGPRegressor_frontend_API.py), [migration guide](https://github.com/TAO-MINGYU/FormaGP/blob/0.2.0/docs/frontend_api_migration.md) |
+| Configure the equations or objective | [Formula types and dimensions](https://github.com/TAO-MINGYU/FormaGP/blob/0.2.0/docs/dimensions.md), [loss functions](https://github.com/TAO-MINGYU/FormaGP/blob/0.2.0/docs/loss_functions.md), [exponent policy](https://github.com/TAO-MINGYU/FormaGP/blob/0.2.0/docs/exponent_policy.md) |
+| Set up feature engineering or profiles | [AFE guide](https://github.com/TAO-MINGYU/FormaGP/blob/0.2.0/docs/automatic_feature_engineering.md), [population profiles](https://github.com/TAO-MINGYU/FormaGP/blob/0.2.0/docs/population_profiles.md), [AFE receiving profiles](https://github.com/TAO-MINGYU/FormaGP/blob/0.2.0/docs/afe_profiles.md) |
+| Control variable selection or initialization | [Feature budgets](https://github.com/TAO-MINGYU/FormaGP/blob/0.2.0/docs/feature_selection.md), [variable sampling](https://github.com/TAO-MINGYU/FormaGP/blob/0.2.0/docs/feature_sampling.md), [formula recovery workflow](https://github.com/TAO-MINGYU/FormaGP/blob/0.2.0/docs/population_profiles.md#optional-formula-proposals-and-precision-selection) |
+| Inspect runtime or replay predictions | [Search statistics](https://github.com/TAO-MINGYU/FormaGP/blob/0.2.0/docs/search_statistics.md), [prediction and checkpoints](https://github.com/TAO-MINGYU/FormaGP/blob/0.2.0/docs/prediction_checkpoints.md) |
 
 ## Architecture
 
@@ -511,11 +510,11 @@ python -c "from formagp import FormaGPCore; print(FormaGPCore)"
 
 ## Citation and license
 
-Cite the software using [CITATION.cff](https://github.com/TAO-MINGYU/FormaGP/blob/0.1.0/CITATION.cff).
-FormaGP is an independent [Apache-2.0](https://github.com/TAO-MINGYU/FormaGP/blob/0.1.0/LICENSE)
+Cite the software using [CITATION.cff](https://github.com/TAO-MINGYU/FormaGP/blob/0.2.0/CITATION.cff).
+FormaGP is an independent [Apache-2.0](https://github.com/TAO-MINGYU/FormaGP/blob/0.2.0/LICENSE)
 project derived from a fixed [PySR](https://github.com/astroautomata/PySR)
-2.0.0-beta.3 snapshot. See [NOTICE](https://github.com/TAO-MINGYU/FormaGP/blob/0.1.0/NOTICE),
-[VENDORING.md](https://github.com/TAO-MINGYU/FormaGP/blob/0.1.0/VENDORING.md),
-and [FORK_CHANGES.md](https://github.com/TAO-MINGYU/FormaGP/blob/0.1.0/FORK_CHANGES.md)
+2.0.0-beta.3 snapshot. See [NOTICE](https://github.com/TAO-MINGYU/FormaGP/blob/0.2.0/NOTICE),
+[VENDORING.md](https://github.com/TAO-MINGYU/FormaGP/blob/0.2.0/VENDORING.md),
+and [FORK_CHANGES.md](https://github.com/TAO-MINGYU/FormaGP/blob/0.2.0/FORK_CHANGES.md)
 for upstream attribution and project changes. See the [PySR paper](https://arxiv.org/abs/2305.01582)
 for the upstream algorithmic background.
