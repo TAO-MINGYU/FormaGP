@@ -1,5 +1,9 @@
 # FormaGP fork changes
 
+## 2026-12-16 - FormaGP 0.3.0
+
+Pin FormaGPCore 0.3.0, document the unchanged estimator interface and include the editable parameter reference in the source distribution.
+
 ## 2026-12-10
 
 Adopt the FormaGP Python API, distribution, CLI, and Julia bridge.

@@ -7,7 +7,7 @@ abstract: >-
 authors:
   - family-names: Tao
     given-names: Mingyu
-version: "0.2.0"
+version: "0.3.0"
 license: Apache-2.0
 repository-code: "https://github.com/TAO-MINGYU/FormaGP"
 url: "https://github.com/TAO-MINGYU/FormaGP"

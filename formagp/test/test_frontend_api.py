@@ -284,5 +284,15 @@ def test_complete_editable_reference_matches_constructor_and_sources():
     assert {k.arg for k in call.keywords} == expected
     for k in call.keywords:
         assert ast.literal_eval(k.value) == signature.parameters[k.arg].default
+    for engine in (formagp.SurrogateEngineConfig, formagp.FEATEngineConfig):
+        config = next(
+            n
+            for n in ast.walk(tree)
+            if isinstance(n, ast.Call)
+            and isinstance(n.func, ast.Name)
+            and n.func.id == engine.__name__
+        )
+        assert {k.arg for k in config.keywords} == set(inspect.signature(engine).parameters)
+    assert data["build_feature_engineering_config"]() == formagp.FeatureEngineeringConfig()
     for name, digest in data["SOURCE_SHA256"].items():
         assert hashlib.sha256((root / name).read_bytes()).hexdigest() == digest, name

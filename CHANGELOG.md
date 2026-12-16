@@ -1,5 +1,18 @@
 # FormaGP changelog
 
+## 0.3.0
+
+- Pair FormaGP with FormaGPCore 0.3.0. Ordinary `fit(X, y)` searches can
+  start from fitted combinations of raw features. Sample weights and
+  variable complexity costs remain optional.
+- Improve initialization for rational, transformed and periodic targets.
+  Fit sparse polynomial terms and variable amplitudes in periodic models.
+  Preserve subtraction and square during subtree reuse.
+- The public estimator signature is unchanged.
+- Keep parameter-free combinations as candidates on unweighted data. For
+  noisy fits, use the number of observations when penalizing additional
+  tree structure during default model selection.
+
 ## 0.2.0
 
 - Pair the Python estimator with FormaGPCore 0.2.0.
