@@ -4,7 +4,7 @@
         "FormaGPCore": {
             "uuid": "2f3e6290-2e47-47bb-9210-7339612df57d",
             "url": "https://github.com/TAO-MINGYU/FormaGPCore.jl",
-            "rev": "0.3.0",
+            "rev": "0.3.1",
             "preferences": {
                 "precompile_float64": false
             }

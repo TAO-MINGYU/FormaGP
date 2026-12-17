@@ -19,7 +19,7 @@ class TestJuliaPkgConfig(unittest.TestCase):
 
         self.assertEqual(package["uuid"], FORMAGPCORE_UUID)
         self.assertEqual(package["url"], FORMAGPCORE_URL)
-        self.assertEqual(package["rev"], "0.3.0")
+        self.assertEqual(package["rev"], "0.3.1")
         self.assertEqual(package["preferences"], {"precompile_float64": False})
         self.assertNotIn("path", package)
         self.assertNotIn("dev", package)

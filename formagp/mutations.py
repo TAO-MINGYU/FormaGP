@@ -53,7 +53,7 @@ class AbstractMutation(ABC):
 
     @abstractmethod
     def julia_mutation(self) -> AnyValue:
-        """Create the corresponding SymbolicRegression.jl mutation."""
+        """Create the corresponding FormaGPCore mutation."""
         pass  # pragma: no cover  # noqa: PIE790
 
 

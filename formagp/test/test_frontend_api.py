@@ -3,6 +3,7 @@
 import importlib.util
 import inspect
 import pickle
+import re
 from pathlib import Path
 
 import numpy as np
@@ -33,6 +34,14 @@ def test_removed_options_absent_from_sklearn_and_loading(name, tmp_path):
         model.set_params(**{name: None})
     with pytest.raises(TypeError, match=name):
         FormaGPRegressor.from_file(run_directory=tmp_path, **{name: None})
+
+
+def test_estimator_help_matches_public_constructor():
+    doc = inspect.getdoc(FormaGPRegressor)
+    assert "FormaGPCore" in doc
+    params = doc.split("Parameters\n", 1)[1].split("Attributes\n", 1)[0]
+    documented = set(re.findall(r"^(\w+) *:", params, flags=re.MULTILINE))
+    assert documented == set(FormaGPRegressor().get_params(deep=False))
 
 
 def test_custom_type_not_exported_or_packaged():

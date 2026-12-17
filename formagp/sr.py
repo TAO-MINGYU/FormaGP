@@ -373,8 +373,7 @@ def _process_constraints(
                             "This may lead to overly complex expressions. "
                             "One typical constraint is to use `constraints={..., '^': (-1, 1)}`, which "
                             "will allow arbitrary-complexity base (-1) but only powers such as "
-                            "a constant or variable (1). "
-                            "For more tips, please see https://ai.damtp.cam.ac.uk/pysr/tuning/"
+                            "a constant or variable (1)."
                         )
                     constraints[op] = tuple([-1] * arity)
 
@@ -674,7 +673,7 @@ class FormaGPRegressor(MultiOutputMixin, RegressorMixin, BaseEstimator):
     """
     High-performance symbolic regression algorithm.
 
-    This is the scikit-learn interface for SymbolicRegression.jl.
+    FormaGP provides a scikit-learn interface to the FormaGPCore Julia engine.
     This model will automatically search for equations which fit
     a given dataset subject to a particular loss and set of
     constraints.
@@ -682,8 +681,7 @@ class FormaGPRegressor(MultiOutputMixin, RegressorMixin, BaseEstimator):
     Most default parameters have been tuned over several example equations,
     but you should adjust `niterations`, `binary_operators`, `unary_operators`
     to your requirements. You can view more detailed explanations of the options
-    on the [options page](https://ai.damtp.cam.ac.uk/pysr/options) of the
-    documentation.
+    in the [FormaGP parameter guide](https://github.com/TAO-MINGYU/FormaGP/blob/0.3.1/docs/frontend_parameters.md).
 
     Parameters
     ----------
@@ -723,8 +721,7 @@ class FormaGPRegressor(MultiOutputMixin, RegressorMixin, BaseEstimator):
         or change the other model selection strategies.
     binary_operators : list[str]
         List of strings for binary operators used in the search.
-        See the [operators page](https://ai.damtp.cam.ac.uk/pysr/operators/)
-        for more details.
+        Pass Julia operator names such as ``"+"`` and ``"*"``.
         Default is `["+", "-", "*", "/"]`.
     unary_operators : list[str]
         Operators which only take a single scalar as input.
@@ -863,6 +860,10 @@ class FormaGPRegressor(MultiOutputMixin, RegressorMixin, BaseEstimator):
         the asymmetric uncertainty presets ``asymmetric_gaussian_nll``,
         ``asymmetric_huber``, ``asymmetric_pseudo_huber`` and
         ``asymmetric_student_t_nll``.
+    robust_delta : float
+        Positive threshold for Huber and pseudo-Huber losses. Default is ``1.0``.
+    student_nu : float
+        Positive degrees of freedom for ``asymmetric_student_t_nll``. Default is ``4.0``.
     uncertainty_mode : Literal["none", "symmetry", "asymmetry"]
         Selects no uncertainty, one symmetric ``sigma`` per observation, or
         lower/upper ``sigma_minus`` and ``sigma_plus`` widths supplied to fit.
@@ -1311,7 +1312,7 @@ class FormaGPRegressor(MultiOutputMixin, RegressorMixin, BaseEstimator):
     batching : bool | "auto"
         Whether to compare population members on small batches during
         evolution. Still uses full dataset for comparing against hall
-        of fame. `"auto"` lets SymbolicRegression.jl choose based on the
+        of fame. `"auto"` lets FormaGPCore choose based on the
         dataset. Default is `"auto"`.
     batch_size : int | None
         The batch size to use if batching. If None, uses the
@@ -1549,7 +1550,7 @@ class FormaGPRegressor(MultiOutputMixin, RegressorMixin, BaseEstimator):
     tempdir_ : Path | None
         Path to the temporary equations directory.
     julia_state_stream_ : ndarray
-        The serialized state for the julia SymbolicRegression.jl backend (after fitting),
+        The serialized state for the FormaGPCore backend (after fitting),
         stored as an array of uint8, produced by Julia's Serialization.serialize function.
     julia_options_stream_ : ndarray
         The serialized julia options, stored as an array of uint8,
@@ -1570,7 +1571,7 @@ class FormaGPRegressor(MultiOutputMixin, RegressorMixin, BaseEstimator):
     >>> from formagp import FormaGPRegressor
     >>> randstate = np.random.RandomState(0)
     >>> X = 2 * randstate.randn(100, 5)
-    >>> # y = 2.5382 * cos(x_3) + x_0 - 0.5
+    >>> # y = 2.5382 * cos(x_3) + x_0**2 - 0.5
     >>> y = 2.5382 * np.cos(X[:, 3]) + X[:, 0] ** 2 - 0.5
     >>> model = FormaGPRegressor(
     ...     niterations=40,
@@ -1599,8 +1600,8 @@ class FormaGPRegressor(MultiOutputMixin, RegressorMixin, BaseEstimator):
     ]
     >>> model.score(X, y)
     1.0
-    >>> model.predict(np.array([1,2,3,4,5]))
-    array([-1.15907818, -1.15907818, -1.15907818, -1.15907818, -1.15907818])
+    >>> model.predict(np.array([[1, 2, 3, 4, 5]])).round(5)
+    array([-1.15908])
     ```
     """
 
@@ -2072,8 +2073,8 @@ class FormaGPRegressor(MultiOutputMixin, RegressorMixin, BaseEstimator):
                     )
                 elif k == "julia_project":
                     warnings.warn(
-                        "The `julia_project` parameter has been deprecated. To use a custom "
-                        "julia project, please see `https://ai.damtp.cam.ac.uk/pysr/backend`.",
+                        "The `julia_project` parameter has been deprecated. Set "
+                        "`PYTHON_JULIAPKG_PROJECT` before importing formagp to select a Julia project.",
                         FutureWarning,
                     )
                 elif k == "julia_kwargs":
@@ -5209,7 +5210,7 @@ class FormaGPRegressor(MultiOutputMixin, RegressorMixin, BaseEstimator):
             return Path(self.output_directory_) / self.run_id_ / "hall_of_fame.csv"
 
     def _read_equation_file(self) -> list[pd.DataFrame]:
-        """Read the hall of fame file created by `SymbolicRegression.jl`."""
+        """Read the hall of fame file created by `FormaGPCore`."""
 
         try:
             if self.nout_ > 1:

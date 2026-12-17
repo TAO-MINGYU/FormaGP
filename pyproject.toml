@@ -4,10 +4,9 @@ build-backend = "hatchling.build"
 
 [project]
 name = "formagp"
-version = "0.3.0"
+version = "0.3.1"
 authors = [
-    {name = "Mingyu Tao"},
-    {name = "Miles Cranmer", email = "miles.cranmer@gmail.com"},
+    {name = "Mingyu Tao", email = "mingyutao020410@gmail.com"},
 ]
 description = "General-purpose symbolic regression with a Python frontend and Julia core"
 readme = {file = "README.md", content-type = "text/markdown"}

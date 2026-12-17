@@ -1,5 +1,12 @@
 # FormaGP changelog
 
+## 0.3.1
+
+- Correct the package contact and link the estimator help to the FormaGP
+  guide. Document both robust loss parameters and fix the prediction example.
+- Pin FormaGPCore 0.3.1 for corrected MLJ metadata. The Python estimator
+  signature and search behavior are unchanged.
+
 ## 0.3.0
 
 - Pair FormaGP with FormaGPCore 0.3.0. Ordinary `fit(X, y)` searches can
